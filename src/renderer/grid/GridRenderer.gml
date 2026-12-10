@@ -2342,7 +2342,7 @@ function GridRenderer() constructor {
         surface.height, 
         0, 
         0,
-        task.state.getDefault("alpha", 1.0)
+        task.state.alpha
       )
       GPU.reset.surface()
     }
@@ -2355,7 +2355,7 @@ function GridRenderer() constructor {
         gridRenderer.backgroundSurface.height, 
         0, 
         0,
-        1.0,//task.state.getDefault("alpha", 1.0)
+        1.0//task.state.alpha
       )
       GPU.reset.surface()
     }
@@ -2399,7 +2399,7 @@ function GridRenderer() constructor {
         surface.height, 
         0, 
         0,
-        task.state.getDefault("alpha", 1.0)
+        task.state.alpha
       )
       GPU.reset.surface()
     }
@@ -2412,7 +2412,7 @@ function GridRenderer() constructor {
         gridRenderer.gridSurface.height, 
         0, 
         0,
-        1.0//task.state.getDefault("alpha", 1.0)
+        1.0//task.state.alpha"
       )
       GPU.reset.surface()
     }
@@ -2462,7 +2462,7 @@ function GridRenderer() constructor {
         surface.height, 
         0, 
         0,
-        task.state.getDefault("alpha", 1.0)
+        task.state.alpha
       )
       GPU.reset.surface()
     }
@@ -2475,7 +2475,7 @@ function GridRenderer() constructor {
         gridRenderer.gameSurface.height, 
         0, 
         0,
-        1.0//task.state.getDefault("alpha", 1.0)
+        1.0//task.state.alpha
       )
       GPU.reset.surface()
     }

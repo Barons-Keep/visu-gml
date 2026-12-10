@@ -328,11 +328,11 @@ function VisuRenderer() constructor {
           +  "|______________________|\n"
       }
 
-      var shroomsPools = controller.shroomService.shroomsPool.size()
+      var shroomsPools = controller.shroomService.shrooms.pool.size()
       var shrooms = controller.shroomService.shrooms.size() - shroomsPools
-      var bulletsPools = controller.bulletService.bulletsPool.size()
+      var bulletsPools = controller.bulletService.bullets.pool.size()
       var bullets = controller.bulletService.bullets.size() - bulletsPools
-      var coinsPools = controller.coinService.coinsPool.size()
+      var coinsPools = controller.coinService.coins.pool.size()
       var coins = controller.coinService.coins.size() - coinsPools
   
       var renderSum = controller.renderTimer.getValue() + controller.renderGUITimer.getValue()
@@ -712,7 +712,7 @@ function VisuRenderer() constructor {
     var layout = editor == null ? this.layout : editor.layout.nodes.preview
     var stateName = controller.fsm.getStateName()
     if (stateName == "splashscreen") {
-      this.executor.tasks.forEach(this.renderSplashscreen, layout)
+      this.executor.tasks.forEach(this.renderSplashscreen, this.layout)
     } else {
       if (stateName == "load") {
         this.executor.tasks.forEach(this.renderTextureLoad, layout)

@@ -707,7 +707,7 @@ function VisuTrackLoader(config = null): Service(config) constructor {
               return
             }
 
-            var texturePromises = this.state.get("tasks").get("texture").state.get("acc").promises
+            var texturePromises = this.state.get("tasks").get("texture").state.acc.promises
             var filteredTextures = texturePromises.filter(fsm.context.utils.filterPromise)
             if (filteredTextures.size() != texturePromises.size()) {
               return

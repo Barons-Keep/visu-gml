@@ -4,11 +4,8 @@ show_debug_message("init CoinService.gml")
 
 function CoinService(): Service() constructor {
 
-  ///@type {DSList<Coin>}
-  coins = new DSList(Coin)
-
-  ///@type {DSList<Number>>}
-  coinsPool = new DSList(Number)
+  ///@type {PoolDSList<Coin>}
+  coins = new PoolDSList(Coin)
 
   ///@type {Map<String, CoinTemplate>}
   templates = new Map(String, CoinTemplate)
@@ -34,7 +31,6 @@ function CoinService(): Service() constructor {
       }
 
       this.coins.forEach(freeCoin, this).clear()
-      this.coinsPool.clear()
     },
     "reset-templates": function(event) {
       this.templates.clear()
@@ -219,14 +215,7 @@ function CoinService(): Service() constructor {
     }
     
     var coin = new Coin(template.serializeSpawn(x, y, angle, speed))
-    var coinsPoolSize = this.coinsPool.size()
-    if (coinsPoolSize > 0) {
-      var idx = this.coinsPool.container[| coinsPoolSize - 1]
-      this.coinsPool.remove(coinsPoolSize - 1)
-      this.coins.container[| idx] = coin
-    } else {
-      this.coins.add(coin)
-    }
+    this.coins.add(coin)
     this.statistics.factoryCoin(coin)
   }
 
@@ -259,15 +248,13 @@ function CoinService(): Service() constructor {
         player.stats.dispatchCoin(coin)
         coin.freeReason = "collected"
         controller.coinService.statistics.freeCoin(coin, coin.freeReason)
-        this.coinsPool.add(idx)
-        this.coins.container[| idx] = null 
+        this.coins.remove(idx)
       } else {
         var length = point_distance(coin.x, coin.y, viewX + (viewWidth / 2.0), viewY + (viewHeight / 2.0))
         if (length > GRID_ITEM_FRUSTUM_RANGE) {
           coin.freeReason = "expired"
           controller.coinService.statistics.freeCoin(coin, coin.freeReason)
-          this.coinsPool.add(idx)
-          this.coins.container[| idx] = null 
+          this.coins.remove(idx)
         }
       }
 
@@ -277,14 +264,10 @@ function CoinService(): Service() constructor {
   }
 
   free = function() {
-    if (Core.isType(this.coins, DSList)) {
+    if (Core.isType(this.coins, PoolDSList)) {
       this.coins.free()
+      delete this.coins
       this.coins = null
-    }
-    
-    if (Core.isType(this.coinsPool, DSList)) {
-      this.coinsPool.free()
-      this.coinsPool = null
     }
   }
 

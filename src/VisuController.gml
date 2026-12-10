@@ -115,13 +115,13 @@ function VisuController(config = null): Service(config) constructor {
         Struct.set(handler, "run", Struct.getIfType(handler, "run", Callable, Lambda.dummy))
       }),
     isTrackLoaded: function() {
-      var stateName = Beans.get(BeanVisuController).fsm.getStateName()
-      return this.track != null
-          && (stateName == "play" 
-          || stateName == "pause" 
-          || stateName == "paused"
-          || stateName == "game-over"
-          || stateName == "rewind") 
+      var name = Beans.get(BeanVisuController).fsm.getStateName()
+      return this.track != null 
+          && (name == "play" 
+            || name == "pause" 
+            || name == "paused"
+            || name == "game-over"
+            || name == "rewind") 
     },
   })
 
@@ -171,20 +171,27 @@ function VisuController(config = null): Service(config) constructor {
       this.fsm.transition("load", event.data)
     },
     "play": function(event) {
-      if (this.fsm.currentState != null && this.fsm.currentState == "play") {
+      if (this.fsm.currentState != null
+          && this.fsm.currentState == "play") {
+
         return
       }
+
       this.fsm.transition("play")
     },
     "pause": function(event) {
-      if (this.fsm.currentState != null && this.fsm.currentState == "pause") {
+      if (this.fsm.currentState != null
+          && this.fsm.currentState == "pause") {
+
         return
       }
 
       this.fsm.transition("pause", event.data)
     },
     "rewind": function(event) {
-      if (this.fsm.currentState != null && this.fsm.currentState == "rewind") {
+      if (this.fsm.currentState != null
+          && this.fsm.currentState == "rewind") {
+
         return
       }
 
@@ -208,6 +215,7 @@ function VisuController(config = null): Service(config) constructor {
         fsmEvent.setPromise(event.promise)
         event.setPromise(null)
       }
+
       this.fsm.dispatcher.execute(fsmEvent)
     },
     "quit": function(event) {
@@ -221,7 +229,7 @@ function VisuController(config = null): Service(config) constructor {
     },
     "spawn-track-event": function(event) {
       var handler = this.trackService.handlers.get(Struct.get(event.data, "callable"))
-      if (Optional.is(handler)) {
+      if (handler != null) {
         handler.run(handler.parse(Struct.get(event.data, "config")))
       }
     },
@@ -229,6 +237,7 @@ function VisuController(config = null): Service(config) constructor {
       Core.setProperty("visu.manifest.load-on-start", false)
       Core.setProperty("visu.menu.open-on-start", false)
       Core.setProperty("visu.splashscreen.skip", true)
+  
       var testRunner = Beans.get(BeanTestRunner)
       if (testRunner.testSuites.size() > 0) {
         Logger.debug("run-tests", "Stop running tests")
@@ -288,6 +297,7 @@ function VisuController(config = null): Service(config) constructor {
         VISU_LOAD_PROPERTIES = false
         VISU_LOAD_SETTINGS = false
         VISU_PARSE_CLI = false
+
         Scene.open("scene_visu")
       })
     },
@@ -429,23 +439,23 @@ function VisuController(config = null): Service(config) constructor {
     this.fsm.transition(this.trackService.isTrackLoaded() ? "pause" : "idle")
 
     var editorIOConstructor = Core.getConstructor(Visu.modules().editor.io)
-    if (Optional.is(editorIOConstructor)) {
-      if (!Beans.exists(Visu.modules().editor.io)) {
-        Beans.add(Beans.factory(Visu.modules().editor.io, GMServiceInstance, layerId,
-          new editorIOConstructor()))
-      }
+    if (editorIOConstructor != null
+        && !Beans.exists(Visu.modules().editor.io)) {
+
+      Beans.add(Beans.factory(Visu.modules().editor.io, GMServiceInstance,
+        layerId, new editorIOConstructor()))
     }
 
     var editorConstructor = Core.getConstructor(Visu.modules().editor.controller)
-    if (Optional.is(editorConstructor)) {
-      if (!Beans.exists(Visu.modules().editor.controller)) {
-        Beans.add(Beans.factory(Visu.modules().editor.controller, GMServiceInstance, layerId,
-          new editorConstructor()))
-      }
+    if (editorConstructor != null
+        && !Beans.exists(Visu.modules().editor.controller)) {
+
+      Beans.add(Beans.factory(Visu.modules().editor.controller, GMServiceInstance, 
+        layerId, new editorConstructor()))
     }
     
     var editor = Beans.get(Visu.modules().editor.controller)
-    if (Optional.is(editor)) {
+    if (editor != null) {
       editor.send(new Event("open"))
       editor.renderUI = true
       editor.store.get("update-services").set(false)
@@ -483,48 +493,53 @@ function VisuController(config = null): Service(config) constructor {
   ///@return {Boolean}
   isChannelDifficultyValid = function(settings) {
     var difficulty = Struct.get(settings, "difficulty")
-    return difficulty == null || Struct.get(difficulty, this.difficulty) != false
+    return difficulty == null
+        || Struct.get(difficulty, this.difficulty) != false
   }
 
   ///@param {?Struct} settings
   ///@return {Boolean}
   isMouseAimValid = function(settings) {
     var isMouseAim = Struct.get(settings, "isMouseAim")
-    return isMouseAim == null || isMouseAim == this.isMouseAim 
+    return isMouseAim == null
+        || isMouseAim == this.isMouseAim 
   }
 
   ///@param {?Struct} settings
   ///@return {Boolean}
   isVisualModeValid = function(settings) {
     var isVisualMode = Struct.get(settings, "isVisualMode")
-    return isVisualMode == null || isVisualMode == this.isVisualMode
+    return isVisualMode == null
+        || isVisualMode == this.isVisualMode
   }
 
   ///@param {?Struct} settings
   ///@return {Boolean}
   isRawModeValid = function(settings) {
     var isRawMode = Struct.get(settings, "isRawMode")
-    return isRawMode == null || isRawMode == this.isRawMode
+    return isRawMode == null
+        || isRawMode == this.isRawMode
   }
   
   ///@return {Boolean}
   isGameplayRunning = function() {
     var state = this.fsm.getStateName()
     var editor = Beans.get(Visu.modules().editor.controller)
-    return (!this.menu.enabled) 
-        && (state != "splashscreen")
-        && (state != "game-over")
-        && (state != "scene-close")
+    return !this.menu.enabled
+        && state != "splashscreen"
+        && state != "game-over"
+        && state != "scene-close"
         && (state != "paused" 
-        || (Optional.is(editor) && editor.store.getValue("update-services")))
+          || (editor != null 
+            && editor.store.getValue("update-services")))
   }
 
   ///@return {Boolean}
   isLoadingTrack = function() {
     var state = this.loader.fsm.getStateName()
-    return (!this.menu.enabled) 
-        && (state != "idle")
-        && (state != "loaded")
+    return !this.menu.enabled
+        && state != "idle"
+        && state != "loaded"
   }
 
   ///@private
@@ -536,15 +551,28 @@ function VisuController(config = null): Service(config) constructor {
     var cursor = displayService.getCursor()
     var editor = Beans.get(Visu.modules().editor.controller)
     if (editor != null) {
-      if (editor.renderUI && cursor == Cursor.NONE && cursor_sprite == -1 && !hideCursor) {
+      if (editor.renderUI
+          && cursor == Cursor.NONE
+          && cursor_sprite == -1
+          && !hideCursor) {
+
         displayService.setCursor(Cursor.DEFAULT)
-      } else if (!editor.renderUI && !this.menu.enabled && cursor != Cursor.NONE) {
+      } else if (!editor.renderUI
+          && !this.menu.enabled
+          && cursor != Cursor.NONE) {
+
         displayService.setCursor(Cursor.NONE)
-      } else if (!editor.renderUI && this.menu.enabled && cursor == Cursor.NONE && !hideCursor) {
+      } else if (!editor.renderUI
+          && this.menu.enabled
+          && cursor == Cursor.NONE
+          && !hideCursor) {
+
         displayService.setCursor(Cursor.DEFAULT)
       }
 
-      if (!editor.renderUI && cursor_sprite != -1) {
+      if (!editor.renderUI
+          && cursor_sprite != -1) {
+
         cursor_sprite = -1
       }
     } else {
@@ -552,27 +580,43 @@ function VisuController(config = null): Service(config) constructor {
         cursor_sprite = -1
       }
       
-      if (!this.menu.enabled && cursor != Cursor.NONE) {
+      if (!this.menu.enabled
+          && cursor != Cursor.NONE) {
+
         displayService.setCursor(Cursor.NONE)
-      } else if (this.menu.enabled && cursor == Cursor.NONE && !hideCursor) {
+      } else if (this.menu.enabled
+          && cursor == Cursor.NONE
+          && !hideCursor) {
+
         displayService.setCursor(Cursor.DEFAULT)
       }
     }
 
-    if (cursor_sprite == -1 && is_debug_overlay_open() && displayService.getCursor() == Cursor.NONE && !hideCursor) {
+    if (cursor_sprite == -1
+        && is_debug_overlay_open()
+        && displayService.getCursor() == Cursor.NONE
+        && !hideCursor) {
+
       displayService.setCursor(Cursor.DEFAULT)
     }
 
-    if (cursor_sprite != -1 && displayService.getCursor() != Cursor.NONE) {
+    if (cursor_sprite != -1
+        && displayService.getCursor() != Cursor.NONE) {
+
       cursor_sprite = -1
     }
 
     var dialog = Beans.get(BeanDialogueDesignerService).dialog
-    if (dialog != null && this.fsm.getStateName() == "idle" && !hideCursor) {
+    if (dialog != null
+        && this.fsm.getStateName() == "idle"
+        && !hideCursor) {
+
       displayService.setCursor(Cursor.DEFAULT)
     }
 
-    if (hideCursor && displayService.getCursor() != Cursor.NONE) {
+    if (hideCursor
+        && displayService.getCursor() != Cursor.NONE) {
+
       displayService.setCursor(Cursor.NONE)
       cursor_sprite = -1
     }
@@ -584,8 +628,8 @@ function VisuController(config = null): Service(config) constructor {
   ///@return {VisuController}
   updateDeltaTimeMode = function() {
     if (!Beans.exists(BeanDeltaTimeService)) {
-      Beans.add(Beans.factory(BeanDeltaTimeService, GMServiceInstance, this.layerId,
-        new DeltaTimeService()))
+      Beans.add(Beans.factory(BeanDeltaTimeService, GMServiceInstance,
+        this.layerId, new DeltaTimeService()))
     }    
     
     var deltaTimeService = Beans.get(BeanDeltaTimeService)
@@ -631,9 +675,8 @@ function VisuController(config = null): Service(config) constructor {
   ///@param {VisuController} controller
   updateGameplayService = function(service, iterator, controller) {
     try {
-      if (service.name == "trackService") {
-        service.struct.update()
-      } else if (controller.fsm.getStateName() != "rewind") {
+      if (service.name == "trackService"
+          || controller.fsm.getStateName() != "rewind") {
         service.struct.update()
       }
     } catch (exception) {
@@ -696,17 +739,6 @@ function VisuController(config = null): Service(config) constructor {
         game_set_speed(spd, gamespeed_fps)
         Logger.info(BeanVisuController, $"Restore debugFPSSpeed: {spd}, DeltaTime: {DeltaTime.get()}")
       }
-    }
-
-    return this
-  }
-
-  ///@private
-  ///@return {VisuController}
-  updateUIServices = function() {
-    var state = this.fsm.getStateName()
-    if (state != "splashscreen") {
-      this.updateUIService()
     }
 
     return this
@@ -868,7 +900,8 @@ function VisuController(config = null): Service(config) constructor {
 
   ///@return {VisuController}
   init = function() {
-    Beans.get(BeanDisplayService).setCursor(Cursor.DEFAULT)
+    Beans.get(BeanDisplayService)
+      .setCursor(Cursor.DEFAULT)
 
     this.sfxService
       .set("player-collect-bomb", new SFX("sound_sfx_player_collect_bomb"))
@@ -892,9 +925,13 @@ function VisuController(config = null): Service(config) constructor {
     }
     
     var httpService = Beans.get(BeanHTTPService)
-    if (Core.getProperty("visu.version.check", false)
-      && Core.getRuntimeType() != RuntimeType.GXGAMES
-      && Optional.is(httpService)) {
+    if (httpService == null
+        && Core.getRuntimeType() == RuntimeType.GXGAMES) {
+
+      return this
+    }
+
+    if (Core.getProperty("visu.version.check", false)) {
       httpService.send(httpService.factoryGetEvent({
         url: Core.getProperty("visu.version.url"),
         onSuccess: function(result) {
@@ -912,10 +949,8 @@ function VisuController(config = null): Service(config) constructor {
       }))
     }
     
-    if (Core.getProperty("visu.version.update", false)
-      && Core.getRuntimeType() != RuntimeType.GXGAMES
-      && Optional.is(httpService)) {
-      /*
+    /*
+    if (Core.getProperty("visu.version.update", false)) {
       httpService.send(httpService.factoryGetEvent({
         url: "http://192.168.1.10/game.unx",
         file: true,
@@ -930,8 +965,8 @@ function VisuController(config = null): Service(config) constructor {
           }
         },
       }))
-      */
     }
+    */
 
     return this
   }
@@ -952,7 +987,7 @@ function VisuController(config = null): Service(config) constructor {
     this.updateDeltaTimeMode()
     this.updateDebugFPS()
     this.updateGCFrameTime()
-    this.updateUIServices()
+    this.updateUIService()
     this.updateServices()
     this.updateCursor()
     this.updateGameplayServices()
@@ -961,6 +996,7 @@ function VisuController(config = null): Service(config) constructor {
     if (enableDebugOverlay) {
       this.updateDebugTimer.finish()
     }
+
     return this
   }
 
@@ -1034,9 +1070,11 @@ function VisuController(config = null): Service(config) constructor {
     audio_stop_all()
     VideoUtil.runGC()
     Visu.settings.setExecutor(this.executor)
-    if (Core.getProperty("visu.manifest.load-on-start", false) && !VISU_MANIFEST_LOAD_ON_START_DISPATCHED) {
+    if (Core.getProperty("visu.manifest.load-on-start", false)
+        && !VISU_MANIFEST_LOAD_ON_START_DISPATCHED) {
+
       var task = new Task("load-manifest")
-        .setTimeout(60.0)
+        .setTimeout(120.0)
         .setState({
           cooldown: new Timer(1.0),
           event: new Event("load", {
@@ -1050,28 +1088,30 @@ function VisuController(config = null): Service(config) constructor {
         .whenUpdate(function() {
           var controller = Beans.get(BeanVisuController)
           var stateName = controller.fsm.getStateName()
-          if (stateName == "splashscreen") {
-            return
-          }
+          if (stateName == "splashscreen"
+              || !this.state.cooldown.update().finished) {
 
-          if (!this.state.cooldown.update().finished) {
             return
           }
 
           if (stateName == "idle") {
             controller.send(this.state.event)
           }
+
           this.fullfill()
         })
       
       this.executor.add(task)
       VISU_MANIFEST_LOAD_ON_START_DISPATCHED = true
 
-    } else if (Core.getProperty("visu.menu.open-on-start", false)) {
+      return this
+    }
+    
+    if (Core.getProperty("visu.menu.open-on-start", false)) {
       var factory = this.menu.factories.get("menu-main")
       var event = factory()
       var task = new Task("load-manifest")
-        .setTimeout(60.0)
+        .setTimeout(120.0)
         .setState({
           cooldown: new Timer(1.0),
           event: event,
@@ -1079,17 +1119,16 @@ function VisuController(config = null): Service(config) constructor {
         .whenUpdate(function() {
           var controller = Beans.get(BeanVisuController)
           var stateName = controller.fsm.getStateName()
-          if (stateName == "splashscreen") {
-            return
-          }
+          if (stateName == "splashscreen"
+              || !this.state.cooldown.update().finished) {
 
-          if (!this.state.cooldown.update().finished) {
             return
           }
 
           if (stateName == "idle") {
             controller.menu.send(this.state.event)
           }
+
           this.fullfill()
         })
       

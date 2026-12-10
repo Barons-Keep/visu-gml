@@ -57,7 +57,7 @@ function VisuIO(config = null): Service(config) constructor {
         }
 
         static updateKeyboardKey = function(index, action, key) {
-          if (action < 0.0 || action >= array_length(__INPUTCANDY.actions)) {
+          if (action < 0.0 || action >= GMArray.size(__INPUTCANDY.actions)) {
             return
           }
 
@@ -65,8 +65,8 @@ function VisuIO(config = null): Service(config) constructor {
           var _actionOn = key.on
           var _actionPressed = key.pressed
           var _actionReleased = key.released
-          if (is_array(_action.gamepad)) {
-            for (var idx = 0; idx < array_length(_action.gamepad); idx++) {
+          if (Core.isType(_action.gamepad, GMArray)) {
+            for (var idx = 0; idx < GMArray.size(_action.gamepad); idx++) {
               var ic_code = _action.gamepad[idx]
               var signal = __IC.GetSignal(index, ic_code)
               if (signal != null) {
@@ -109,8 +109,14 @@ function VisuIO(config = null): Service(config) constructor {
         }
 
         var inputCandyLoader = Beans.get(BeanInputCandyLoader)
-        if (inputCandyLoader == null || !inputCandyLoader.enabled || !inputCandyLoader.initialized) {
-          Struct.set(Struct.get(this, "gamepad"), "axis", null)
+        if (inputCandyLoader == null
+            || !inputCandyLoader.enabled
+            || !inputCandyLoader.initialized) {
+          var gamepad = Struct.get(this, "gamepad")
+          if (gamepad != null && Struct.get(gamepad, "axis") != null) {
+            gamepad.axis = null
+          }
+
           return this
         }
 
@@ -119,8 +125,13 @@ function VisuIO(config = null): Service(config) constructor {
         var index = gamepad.index
         var axis = __IC.GetAxisSignal(index, 0)
         var controls = Visu.settings.getValue("visu.gamepad.controls")
+        var analogL = Struct.get(controls, "ANALOG_L")
+        var analogR = Struct.get(controls, "ANALOG_R")
         var updatePrevious = false
-        switch (Struct.get(controls, "ANALOG_L")) {
+        var AXIS_TRESHOLD = 0.3
+        var AXIS_LERP = 0.2
+
+        switch (analogL) {
           case VisuGamepadAnalogActions.MOVE:
             gamepad.previous.up = updateAxisKeyboardKey(axis.up, keys.up, gamepad.previous.up)
             gamepad.previous.down = updateAxisKeyboardKey(axis.down, keys.down, gamepad.previous.down)
@@ -129,9 +140,9 @@ function VisuIO(config = null): Service(config) constructor {
             updatePrevious = true
             break
           case VisuGamepadAnalogActions.AIM:
-            if (axis.value > 0.3) {
+            if (axis.value > AXIS_TRESHOLD) {
               global.gamepadPlayerAimMouse = false
-              global.gamepadPlayerAimAngle = Math.lerpAngle(global.gamepadPlayerAimAngle, axis.angle, 0.2)
+              global.gamepadPlayerAimAngle = Math.lerpAngle(global.gamepadPlayerAimAngle, axis.angle, AXIS_LERP)
               global.gamepadPlayerAimAlpha = global.gamepadPlayerAimAlphaDefault
             } else if (!global.gamepadPlayerAimMouse) {
               global.gamepadPlayerAimMouse = MouseUtil.hasMoved()
@@ -139,7 +150,7 @@ function VisuIO(config = null): Service(config) constructor {
             break
         }
 
-        switch (Struct.get(controls, "ANALOG_R")) {
+        switch (analogR) {
           case VisuGamepadAnalogActions.MOVE:
             gamepad.previous.up = updateAxisKeyboardKey(axis.rUp, keys.up, gamepad.previous.up)
             gamepad.previous.down = updateAxisKeyboardKey(axis.rDown, keys.down, gamepad.previous.down)
@@ -148,18 +159,14 @@ function VisuIO(config = null): Service(config) constructor {
             updatePrevious = true
             break
           case VisuGamepadAnalogActions.AIM:
-            if (axis.rValue > 0.3) {
+            if (axis.rValue > AXIS_TRESHOLD) {
               global.gamepadPlayerAimMouse = false
-              global.gamepadPlayerAimAngle = Math.lerpAngle(global.gamepadPlayerAimAngle, axis.rAngle, 0.2)
+              global.gamepadPlayerAimAngle = Math.lerpAngle(global.gamepadPlayerAimAngle, axis.rAngle, AXIS_LERP)
               global.gamepadPlayerAimAlpha = global.gamepadPlayerAimAlphaDefault
             } else if (!global.gamepadPlayerAimMouse) {
               global.gamepadPlayerAimMouse = global.gamepadPlayerAimMouse || MouseUtil.hasMoved()
             }
             break
-        }
-
-        if (!updatePrevious) {
-
         }
 
         updateKeyboardKey(index, gamepad.up, keys.up)
@@ -215,7 +222,7 @@ function VisuIO(config = null): Service(config) constructor {
       }
 
       static updateKeyboardKey = function(index, action, key) {
-        if (action < 0.0 || action >= array_length(__INPUTCANDY.actions)) {
+        if (action < 0.0 || action >= GMArray.size(__INPUTCANDY.actions)) {
           return
         }
         
@@ -223,8 +230,9 @@ function VisuIO(config = null): Service(config) constructor {
         var _actionOn = key.on
         var _actionPressed = key.pressed
         var _actionReleased = key.released
-        if (is_array(_action.gamepad)) {
-          for (var idx = 0; idx < array_length(_action.gamepad); idx++) {
+        if (Core.isType(_action.gamepad, GMArray)) {
+          var actionsGamepadSize = GMArray.size(_action.gamepad)
+          for (var idx = 0; idx < actionsGamepadSize; idx++) {
             var ic_code = _action.gamepad[idx]
             var signal = __IC.GetSignal(index, ic_code)
             if (signal != null) {
@@ -253,7 +261,10 @@ function VisuIO(config = null): Service(config) constructor {
       }
 
       var inputCandyLoader = Beans.get(BeanInputCandyLoader)
-      if (inputCandyLoader == null || !inputCandyLoader.enabled || !inputCandyLoader.initialized) {
+      if (inputCandyLoader == null
+          || !inputCandyLoader.enabled
+          || !inputCandyLoader.initialized) {
+
         return this
       }
 
@@ -284,26 +295,151 @@ function VisuIO(config = null): Service(config) constructor {
 
   ///@type {Boolean}
   hideCursor = false
+
+    ///@private
+  ///@type {Event}
+  mousePressedLeftEvent = new Event("MousePressedLeft", { x: 0, y: 0})
+    .setGC(false)
+
+  ///@private
+  ///@type {Event}
+  mouseReleasedLeftEvent = new Event("MouseReleasedLeft", { x: 0, y: 0})
+    .setGC(false)
+
+  ///@private
+  ///@type {Event}
+  mouseDragLeftEvent = new Event("MouseDragLeft", { x: 0, y: 0})
+    .setGC(false)
+
+  ///@private
+  ///@type {Event}
+  mouseDropLeftEvent = new Event("MouseDropLeft", { x: 0, y: 0})
+    .setGC(false)
+
+  ///@private
+  ///@type {Event}
+  mousePressedRightEvent = new Event("MousePressedRight", { x: 0, y: 0})
+    .setGC(false)
+
+  ///@private
+  ///@type {Event}
+  mouseReleasedRightEvent = new Event("MouseReleasedRight", { x: 0, y: 0})
+    .setGC(false)
+
+  ///@private
+  ///@type {Event}
+  mouseWheelUpEvent = new Event("MouseWheelUp", { x: 0, y: 0})
+    .setGC(false)
+
+  ///@private
+  ///@type {Event}
+  mouseWheelDownEvent = new Event("MouseWheelDown", { x: 0, y: 0})
+    .setGC(false)
+
+  ///@private
+  ///@type {Event}
+  mouseHoverOverEvent = new Event("MouseHoverOver", { x: 0, y: 0})
+    .setGC(false)
   
+  ///@private
+  ///@param {Event} event
+  ///@param {Number} _x
+  ///@param {Number} _y
+  ///@return {Event}
+  getMouseEvent = function(event, _x, _y) {
+    event.data.x = _x
+    event.data.y = _y
+    return event
+  }
+
+  ///@private
+  ///@param {VisuController} controller
+  ///@return {VisuIO}
+  mouseEvent = function(controller) {
+    var _x = MouseUtil.getMouseX() 
+    var _y = MouseUtil.getMouseY()
+    var uiService = controller.uiService
+    var buttons = this.mouse.buttons
+    if (buttons.left.pressed) {
+      uiService.send(getMouseEvent(this.mousePressedLeftEvent, _x, _y))
+    }
+
+    if (buttons.left.released) {
+      uiService.send(getMouseEvent(this.mouseReleasedLeftEvent, _x, _y))
+      Beans.get(BeanDisplayService).setCursor(Cursor.DEFAULT)
+    }
+
+    if (buttons.left.drag) {
+      uiService.send(getMouseEvent(this.mouseDragLeftEvent, _x, _y))
+    }
+
+    if (buttons.left.drop) {
+      uiService.send(getMouseEvent(this.mouseDropLeftEvent, _x, _y))
+    }
+
+    if (buttons.right.pressed) {
+      uiService.send(getMouseEvent(this.mousePressedRightEvent, _x, _y))
+    }
+
+    if (buttons.right.released) {
+      uiService.send(getMouseEvent(this.mouseReleasedRightEvent, _x, _y))
+    }
+    
+    if (buttons.wheelUp.on) {  
+      uiService.send(getMouseEvent(this.mouseWheelUpEvent, _x, _y))
+    }
+    
+    if (buttons.wheelDown.on) {  
+      uiService.send(getMouseEvent(this.mouseWheelDownEvent, _x, _y))
+    }
+
+    if (MouseUtil.hasMoved()) {  
+      this.hideCursor = false
+      if (this.mouseMoved != 0) {
+        return this
+      }
+
+      this.mouseMoved = this.mouseMovedCooldown
+      uiService.mouseEventHandler(this.mouseHoverOverEvent, _x, _y)
+      return this
+    }
+
+    if (this.mouseMoved > 0) {
+      this.mouseMoved = clamp(this.mouseMoved - 1, 0, this.mouseMovedCooldown)
+    }
+
+    var inputCandyLoader = Beans.get(BeanInputCandyLoader)
+    if (this.hideCursor
+        || inputCandyLoader == null
+        || !inputCandyLoader.enabled 
+        || !inputCandyLoader.initialized
+        || !inputCandyLoader.anykey()) {
+      return this
+    }
+
+    this.hideCursor = true
+    return this
+  }
+
   ///@private
   ///@param {VisuController} controller
   ///@return {VisuIO}
   fullscreenKeyboardEvent = function(controller) {
-    if (Core.getRuntimeType() == RuntimeType.GXGAMES) {
+    if (Core.getRuntimeType() == RuntimeType.GXGAMES
+        || !this.keyboard.keys.fullscreen.pressed) {
       return this
     }
 
-    if (this.keyboard.keys.fullscreen.pressed) {
-      var fullscreen = Beans.get(BeanDisplayService).getFullscreen()
-      Logger.debug(BeanVisuIO, String.template("DisplayService::setFullscreen({0})", fullscreen ? "false" : "true"))
-      
-      Beans.get(BeanDisplayService).setFullscreen(!fullscreen)
-      if (fullscreen && Visu.settings.getValue("visu.borderless-window")) {
-        Beans.get(BeanDisplayService).center()
-      }
-
-      Visu.settings.setValue("visu.fullscreen", !fullscreen).save()
+    var fullscreen = Beans.get(BeanDisplayService).getFullscreen()
+    Logger.debug(BeanVisuIO, String.template("DisplayService::setFullscreen({0})", fullscreen ? "false" : "true"))
+    
+    Beans.get(BeanDisplayService).setFullscreen(!fullscreen)
+    if (fullscreen
+        && Visu.settings.getValue("visu.borderless-window")) {
+      Beans.get(BeanDisplayService).center()
     }
+
+    Visu.settings.setValue("visu.fullscreen", !fullscreen).save()
 
     return this
   }
@@ -313,204 +449,75 @@ function VisuIO(config = null): Service(config) constructor {
   ///@return {VisuIO}
   functionKeyboardEvent = function(controller) {
     var menu = controller.menu
-    if (this.keyboard.keys.openMenu.pressed 
-        && controller.visuRenderer.initTimer.finished
-        && menu.remapKey == null) {
+    if (!this.keyboard.keys.openMenu.pressed 
+        || !controller.visuRenderer.initTimer.finished
+        || menu.remapKey != null) {
+      return this
+    }
 
-      var state = controller.fsm.getStateName()
-      var factory = menu.factories.get("menu-main")
-      switch (state) {
-        case "idle":
-          if (menu.enabled && controller.visuRenderer.blur.target != 0.0) {
-            menu.send(new Event("back"))
-            controller.sfxService.play("menu-select-entry")
-          } else {
-            menu.send(factory())
-          }
+    var factory = menu.factories.get("menu-main")
+    var state = controller.fsm.getStateName()
+    switch (state) {
+      case "idle":
+        if (!menu.enabled || controller.visuRenderer.blur.target == 0.0) {
+          menu.send(factory())
           break
-        case "game-over":
-          if (menu.enabled && Optional.is(menu.back)) {
-            menu.send(new Event("back") )
-            controller.sfxService.play("menu-select-entry")
-          }
+        }
+
+        menu.send(new Event("back"))
+        controller.sfxService.play("menu-select-entry")
+        break
+      case "game-over":
+        if (!menu.enabled || menu.back == null) {
           break
-        case "play":
-          var fsmState = controller.fsm.currentState
-          if (fsmState.state.get("promises-resolved") != "success") {
-            break
-          }
+        }
 
-          var editor = Beans.get(Visu.modules().editor.controller)
-          if (Optional.is(editor) && editor.renderUI) {
-            break
-          }
-
-          controller.send(new Event("pause", factory()))
+        menu.send(new Event("back") )
+        controller.sfxService.play("menu-select-entry")
+        break
+      case "play":
+        var fsmState = controller.fsm.currentState
+        if (fsmState.state.get("promises-resolved") != "success") {
           break
-        case "paused":
-          if (menu.enabled) {
-            menu.send(new Event("back") )
-            controller.sfxService.play("menu-select-entry")
-            if (!Optional.is(menu.back)) {
-              if (controller.trackService.isTrackLoaded()
-                  && !controller.trackService.track.audio.isLoaded() 
-                  && 1 > abs(controller.trackService.time - controller.trackService.duration)) {
-                var editor = Beans.get(Visu.modules().editor.controller)
-                if (editor != null) {
-                  controller.send(new Event("rewind", {
-                    resume: true,
-                    timestamp: 0.0,
-                  }))
-                } else {
-                  menu.send(factory())
-                }
-              } else {
-                controller.send(new Event("play"))
-              }
-            }
-          } else {
-            menu.send(factory())
-          }
+        }
+
+        var editor = Beans.get(Visu.modules().editor.controller)
+        if (editor != null
+            && editor.renderUI) {
           break
-      }
-    }
+        }
 
-    return this
-  }
+        controller.send(new Event("pause", factory()))
+        break
+      case "paused":
+        if (!menu.enabled) {
+          menu.send(factory())
+          break
+        }
 
-  ///@private
-  ///@param {VisuController} controller
-  ///@return {VisuIO}
-  mouseEvent = function(controller) {
-    static generateMouseEvent = function(name) {
-      return new Event(name, { 
-        x: MouseUtil.getMouseX(), 
-        y: MouseUtil.getMouseY(),
-      })
-    }
+        menu.send(new Event("back") )
+        controller.sfxService.play("menu-select-entry")
+        if (menu.back == null) {
+          break
+        }
 
-    var _x = MouseUtil.getMouseX() 
-    var _y = MouseUtil.getMouseY()
-    if (this.mouse.buttons.left.pressed) {
-      controller.uiService.send(generateMouseEvent("MousePressedLeft"))
-    }
+        if (!controller.trackService.isTrackLoaded()
+            || controller.trackService.track.audio.isLoaded() 
+            || 1 < abs(controller.trackService.time - controller.trackService.duration)) {
+          controller.send(new Event("play"))
+          break
+        }
 
-    if (this.mouse.buttons.left.released) {
-      controller.uiService.send(generateMouseEvent("MouseReleasedLeft"))
-      Beans.get(BeanDisplayService).setCursor(Cursor.DEFAULT)
-    }
+        var editor = Beans.get(Visu.modules().editor.controller)
+        if (editor == null) {
+          menu.send(factory())
+        }
 
-    if (this.mouse.buttons.left.drag) {
-      controller.uiService.send(generateMouseEvent("MouseDragLeft"))
-    }
-
-    if (this.mouse.buttons.left.drop) {
-      controller.uiService.send(generateMouseEvent("MouseDropLeft"))
-    }
-
-    if (this.mouse.buttons.right.pressed) {
-      controller.uiService.send(generateMouseEvent("MousePressedRight"))
-    }
-
-    if (this.mouse.buttons.right.released) {
-      controller.uiService.send(generateMouseEvent("MouseReleasedRight"))
-    }
-    
-    if (this.mouse.buttons.wheelUp.on) {  
-      controller.uiService.send(generateMouseEvent("MouseWheelUp"))
-    }
-    
-    if (this.mouse.buttons.wheelDown.on) {  
-      controller.uiService.send(generateMouseEvent("MouseWheelDown"))
-    }
-
-    if (MouseUtil.hasMoved()) {  
-      this.hideCursor = false
-      if (this.mouseMoved == 0) {
-        this.mouseMoved = this.mouseMovedCooldown
-        controller.uiService.mouseEventHandler("MouseHoverOver", _x, _y)
-      }
-    } else {
-      if (this.mouseMoved > 0) {
-        this.mouseMoved = clamp(this.mouseMoved - 1, 0, this.mouseMovedCooldown)
-      }
-
-      var inputCandyLoader = Beans.get(BeanInputCandyLoader)
-      if (!this.hideCursor
-          && inputCandyLoader != null
-          && inputCandyLoader.enabled 
-          && inputCandyLoader.initialized
-          && inputCandyLoader.anykey()) {
-        this.hideCursor = true
-      }
-    }
-
-    return this
-  }
-
-  ///@private
-  ///@param {VisuController} controller
-  ///@return {VisuIO}
-  __mouseEvent = function(controller) {
-    static generateMouseEvent = function(name) {
-      return new Event(name, { 
-        x: MouseUtil.getMouseX(), 
-        y: MouseUtil.getMouseY(),
-      })
-    }
-
-    if (this.mouse.buttons.left.pressed) {
-      controller.uiService.send(generateMouseEvent("MousePressedLeft"))
-    }
-
-    if (this.mouse.buttons.left.released) {
-      controller.uiService.send(generateMouseEvent("MouseReleasedLeft"))
-      Beans.get(BeanDisplayService).setCursor(Cursor.DEFAULT)
-    }
-
-    if (this.mouse.buttons.left.drag) {
-      controller.uiService.send(generateMouseEvent("MouseDragLeft"))
-    }
-
-    if (this.mouse.buttons.left.drop) {
-      controller.uiService.send(generateMouseEvent("MouseDropLeft"))
-    }
-
-    if (this.mouse.buttons.right.pressed) {
-      controller.uiService.send(generateMouseEvent("MousePressedRight"))
-    }
-
-    if (this.mouse.buttons.right.released) {
-      controller.uiService.send(generateMouseEvent("MouseReleasedRight"))
-    }
-    
-    if (this.mouse.buttons.wheelUp.on) {  
-      controller.uiService.send(generateMouseEvent("MouseWheelUp"))
-    }
-    
-    if (this.mouse.buttons.wheelDown.on) {  
-      controller.uiService.send(generateMouseEvent("MouseWheelDown"))
-    }
-
-    if (MouseUtil.hasMoved()) {  
-      this.hideCursor = false
-      if (this.mouseMoved == 0) {
-        this.mouseMoved = this.mouseMovedCooldown
-        controller.uiService.send(generateMouseEvent("MouseHoverOver"))
-      }
-    } else {
-      if (this.mouseMoved > 0) {
-        this.mouseMoved = clamp(this.mouseMoved - 1, 0, this.mouseMovedCooldown)
-      }
-
-      var inputCandyLoader = Beans.get(BeanInputCandyLoader)
-      if (!this.hideCursor
-          && inputCandyLoader != null
-          && inputCandyLoader.enabled 
-          && inputCandyLoader.initialized
-          && inputCandyLoader.anykey()) {
-        this.hideCursor = true
-      }
+        controller.send(new Event("rewind", {
+          resume: true,
+          timestamp: 0.0,
+        }))
+        break
     }
 
     return this
@@ -526,22 +533,22 @@ function VisuIO(config = null): Service(config) constructor {
       this.mouse.update()
       GMTFContext.updateBegin()
       
-      if (!isController) {
+      if (!isController || controller.fsm.getStateName() == "scene-close") {
         return this
       }
 
-      if (controller.fsm.getStateName() != "scene-close") {
-        this.fullscreenKeyboardEvent(controller)
-        this.functionKeyboardEvent(controller)
-        this.mouseEvent(controller)
-      }
+      this.fullscreenKeyboardEvent(controller)
+      this.functionKeyboardEvent(controller)
+      this.mouseEvent(controller)
     } catch (exception) {
       var message = $"'{BeanVisuIO}::update()' fatal error: {exception.message}"
       Logger.error(BeanVisuIO, message)
       Core.printStackTrace().printException(exception)
-      if (isController) {
-        controller.send(new Event("spawn-popup", { message: message }))
+      if (!isController) {
+        return this
       }
+
+      controller.send(new Event("spawn-popup", { message: message }))
     }
 
     return this

@@ -5,11 +5,8 @@ show_debug_message("init BulletService.gml")
 ///@param {?Struct} [config]
 function BulletService(config = null): Service(config) constructor {
 
-  ///@type {Array<Bullet>}
-  //bullets = new Array(Bullet).enableGC()
-  bullets = new DSList(Bullet)
-
-  bulletsPool = new DSList(Number)
+  ///@type {PoolDSList<Bullet>}
+  bullets = new PoolDSList(Bullet)
 
   ///@type {Map<String, BulletTemplate>}
   templates = new Map(String, BulletTemplate)
@@ -77,7 +74,6 @@ function BulletService(config = null): Service(config) constructor {
 
       this.bullets.forEach(freeBullet, this).clear()
       this.chunkService.clear()
-      this.bulletsPool.clear()
     },
     "reset-templates": function(event) {
       this.statistics.reset()
@@ -198,25 +194,14 @@ function BulletService(config = null): Service(config) constructor {
     }
     
     var bullet = new Bullet(template)
-    var bulletsPoolSize = this.bulletsPool.size()
-    if (bulletsPoolSize > 0) {
-      var idx = this.bulletsPool.container[| bulletsPoolSize - 1]
-      this.bulletsPool.remove(bulletsPoolSize - 1)
-      this.bullets.container[| idx] = bullet
-    } else {
-      this.bullets.add(bullet)
-    }
+    this.bullets.add(bullet)
 
-    //this.bullets.add(bullet)
     if (producer == Player) {
       this.chunkService.add(bullet)
     }
 
     this.statistics.factoryBullet(bullet)
 
-    //if (this.optimalizationSortEntitiesByTxGroup) {
-    //  controller.gridService.textureGroups.sortItems(this.bullets)
-    //}
 
     if (onDeath) {
       bullet.fadeIn = 1.0
@@ -275,61 +260,6 @@ function BulletService(config = null): Service(config) constructor {
     return this
   }
 
-  static updateBullet = function(bullet, index, controller) {
-    gml_pragma("forceinline")
-    bullet.update(controller)
-    if (!bullet.signals.kill) {
-      return
-    }
-
-    var bulletService = controller.bulletService
-    bulletService.statistics.freeBullet(bullet, bullet.signals.freeReason)
-    bulletService.bullets.addToGC(index)
-    if (bullet.producer == Player) {
-      bulletService.chunkService.remove(bullet)
-    }
-
-    if (!Optional.is(bullet.onDeath)) {
-      return
-    }
-    
-    for (var idx = 0; idx < bullet.onDeathAmount; idx++) {
-      var rngDir = bullet.onDeathAngleRng ? choose(1, -1) : 1
-      var rngSpd = random(bullet.onDeathRngSpeed)
-      var dir = bullet.angle + (rngDir * bullet.onDeathAngle) 
-        + (rngDir * idx * bullet.onDeathAngleStep * Math.pow(bullet.onDeathAngleIncrease, clamp(idx - 1, 1, bullet.onDeathAmount))) 
-        + (rngDir * (random(2.0 * bullet.onDeathRngStep) - bullet.onDeathRngStep))
-      var spd = clamp(abs(bullet.onDeathSpeedMerge 
-        ? (rngSpd + (bullet.speed * GRID_ITEM_SPEED_SCALE) + bullet.onDeathSpeed) 
-        : (rngSpd + bullet.onDeathSpeed)), 0.1, 99.9)
-
-      var angleOffset = null
-      var angleOffsetRng = null
-      var sumAngleOffset = null
-      var speedOffset = null
-      var sumSpeedOffset = null
-      var lifespan = null
-      var damage = null
-      var onDeath = true
-      bulletService.spawnBullet(
-        bullet.onDeath, 
-        bullet.producer,
-        bullet.x, 
-        bullet.y,
-        dir,
-        spd,
-        angleOffset,
-        angleOffsetRng,
-        sumAngleOffset,
-        speedOffset,
-        sumSpeedOffset,
-        lifespan,
-        damage,
-        onDeath
-      )
-    }
-  }
-
   ///@param {Event} event
   ///@return {?Promise}
   send = function(event) {
@@ -339,10 +269,8 @@ function BulletService(config = null): Service(config) constructor {
 
   ///@return {BulletService}
   update = function() { 
-    //this.optimalizationSortEntitiesByTxGroup = Visu.settings.getValue("visu.optimalization.sort-entities-by-txgroup")
     this.dispatcher.update()
     this.executor.update()
-    //this.bullets.forEach(this.updateBullet, Beans.get(BeanVisuController)).runGC(true)
     var controller = Beans.get(BeanVisuController)
     var size = this.bullets.size()
     for (var idx = 0; idx < size; idx++) {
@@ -357,8 +285,8 @@ function BulletService(config = null): Service(config) constructor {
         if (bullet.producer == Player) {
           this.chunkService.remove(bullet)
         }
-        this.bulletsPool.add(idx)
-        this.bullets.container[| idx] = null
+
+        this.bullets.remove(idx)
         bullet.free()
         
         if (bullet.onDeath != null) {
@@ -405,16 +333,10 @@ function BulletService(config = null): Service(config) constructor {
 
   ///@return {BulletService}
   free = function() {
-    if (Core.isType(this.bullets, DSList)) {
+    if (Core.isType(this.bullets, PoolDSList)) {
       this.bullets.free()
       delete this.bullets
       this.bullets = null
-    }
-    
-    if (Core.isType(this.bulletsPool, DSList)) {
-      this.bulletsPool.free()
-      delete this.bulletsPool
-      this.bulletsPool = null
     }
 
     if (Core.isType(this.chunkService, GridItemChunkService)) {

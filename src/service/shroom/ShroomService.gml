@@ -11,11 +11,8 @@ global.__ShroomServiceAcc = {
 ///@param {?Struct} [config]
 function ShroomService(config = null): Service(config) constructor {
 
-  ///@type {Array<Shroom>} 
-  //shrooms = new Array(Shroom).enableGC()
-  shrooms = new DSList(Shroom)
-
-  shroomsPool = new DSList(Number)
+  ///@type {PoolDSList<Shroom>} 
+  shrooms = new PoolDSList(Shroom)
 
   ///@type {GridItemChunkService}
   chunkService = new GridItemChunkService(GRID_ITEM_CHUNK_SERVICE_SIZE)
@@ -208,7 +205,6 @@ function ShroomService(config = null): Service(config) constructor {
       this.shrooms.forEach(freeShroom, this).clear()
       this.executor.tasks.forEach(TaskUtil.fullfill).clear()
       this.chunkService.clear()
-      this.shroomsPool.clear()
     },
     "reset-templates": function(event) {
       this.statistics.reset()
@@ -317,15 +313,7 @@ function ShroomService(config = null): Service(config) constructor {
     shroom.chunkPosition = null
 
     this.statistics.factoryShroom(shroom)
-    var shroomsPoolSize = this.shroomsPool.size()
-    if (shroomsPoolSize > 0) {
-      var idx = this.shroomsPool.container[| shroomsPoolSize - 1]
-      this.shroomsPool.remove(shroomsPoolSize - 1)
-      this.shrooms.container[| idx] = shroom
-    } else {
-      this.shrooms.add(shroom)
-    }
-    
+    this.shrooms.add(shroom)
     this.chunkService.add(shroom)
   }
 
@@ -362,15 +350,7 @@ function ShroomService(config = null): Service(config) constructor {
     var shroom = new Shroom(template)
 
     this.statistics.factoryShroom(shroom)
-    var shroomsPoolSize = this.shroomsPool.size()
-    if (shroomsPoolSize > 0) {
-      var idx = this.shroomsPool.container[| shroomsPoolSize - 1]
-      this.shroomsPool.remove(shroomsPoolSize - 1)
-      this.shrooms.container[| idx] = shroom
-    } else {
-      this.shrooms.add(shroom)
-    }
-    
+    this.shrooms.add(shroom)
     this.chunkService.add(shroom)
 
     //if (this.optimalizationSortEntitiesByTxGroup) {
@@ -471,8 +451,7 @@ function ShroomService(config = null): Service(config) constructor {
       if (shroom.signals.kill) {        
         this.statistics.freeShroom(shroom, shroom.signals.freeReason)
         this.chunkService.remove(shroom)
-        this.shrooms.container[| idx] = null
-        this.shroomsPool.add(idx)
+        this.shrooms.remove(idx)
         shroom.free()
       }
 
@@ -482,16 +461,10 @@ function ShroomService(config = null): Service(config) constructor {
 
   ///@return {ShroomService}
   free = function() {
-    if (Core.isType(this.shrooms, DSList)) {
+    if (Core.isType(this.shrooms, PoolDSList)) {
       this.shrooms.free()
       delete this.shrooms
       this.shrooms = null
-    }
-    
-    if (Core.isType(this.shroomsPool, DSList)) {
-      this.shroomsPool.free()
-      delete this.shroomsPool
-      this.shroomsPool = null
     }
 
     if (Core.isType(this.chunkService, GridItemChunkService)) {

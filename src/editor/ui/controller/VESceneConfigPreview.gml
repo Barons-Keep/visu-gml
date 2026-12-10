@@ -64,10 +64,10 @@ function VESceneConfigPreview(_config = null) constructor {
       static factoryShaderTemplates = function(shaderPipeline) {
         var stringBuilder = new StringBuilder()
         shaderPipeline.executor.tasks.forEach(function(task, iterator, stringBuilder) {
-          var name = task.state.get("name")
-          var alpha = task.state.get("alpha")
-          var fadeIn = task.state.get("fadeIn")
-          var fadeOut = task.state.get("fadeOut")
+          var name = task.state.name
+          var alpha = task.state.alpha
+          var fadeIn = task.state.fadeIn
+          var fadeOut = task.state.fadeOut
           var time = Optional.is(task.timeout) ? string(task.timeout.time) : "N/A"
           var duration = Optional.is(task.timeout) ? string(task.timeout.duration) : "N/A"
           stringBuilder.append($"        - Name: {name}\n"
@@ -77,7 +77,7 @@ function VESceneConfigPreview(_config = null) constructor {
             + $"          FadeIn: {fadeIn}\n"
             + $"          FadeOut: {fadeOut}\n")
 
-          var properties = task.state.get("properties")
+          var properties = task.state.properties
           if (properties.size() == 0) {
             return
           }
