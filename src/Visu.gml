@@ -1475,6 +1475,11 @@ function _Visu() constructor {
                 name: "langCode",
                 type: "String",
                 description: "Language type"
+              },
+              {
+                name: "manifests",
+                type: "String",
+                description: "Language manifests string, entries are \";\" separated, key-value are \"=\" separeated"
               }
             ],
             handler: function(args) {
@@ -1483,9 +1488,19 @@ function _Visu() constructor {
                 Logger.error("Visu", $"Language type not supported: {langType}")
                 return
               }
-
               Visu.settings.setValue("visu.language", langType).save()
-              Visu.loadLanguage()
+
+              var manifests = {}
+              String.split(args.get(1), ";").forEach(function(entry, idx, manifests) {
+                var tuple = String.split(entry, "=")
+                if (tuple.size() != 2) {
+                  Logger.error("CLIParamParser", $"Cannot parse language manifest tuple: {entry}")
+                  return
+                }
+
+                Struct.set(manifests, tuple.get(0), tuple.get(1))
+              }, manifests)
+              Visu.loadLanguage(langType, manifests)
             },
           }),
           new CLIParam({
@@ -2049,9 +2064,9 @@ function _Visu() constructor {
     VISU_LOAD_SETTINGS = true
   }
 
-  static loadLanguage = function() {
+  static loadLanguage = function(code, manifests) {
     //Logger.info("Visu", "run::loadLanguage()")
-    Language.load(this.settings.getValue("visu.language", LanguageType.en_EN))
+    Language.load(code, manifests)
   }
 
   static initEditor = function(layerId) {
@@ -2403,7 +2418,10 @@ function _Visu() constructor {
     this.loadProperties()
     this.initFileService(layerId)
     this.loadSettings()
-    this.loadLanguage()
+    this.loadLanguage(this.settings.getValue("visu.language", LanguageType.en_EN), {
+      "core": "lang/core.language-manifest.json",
+      "visu": "lang/visu.language-manifest.json",
+    })
     this.initDisplayService(layerId)
     this.initHTTPService(layerId) 
     this.initDeltaTimeService(layerId)
