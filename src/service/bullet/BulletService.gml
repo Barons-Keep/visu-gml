@@ -13,9 +13,6 @@ function BulletService(config = null): Service(config) constructor {
 
   ///@type {GridItemChunkService}
   chunkService = new GridItemChunkService(GRID_ITEM_CHUNK_SERVICE_SIZE)
-  
-  ///@param {Boolean}
-  optimalizationSortEntitiesByTxGroup = false
 
   ///@param {String} name
   ///@return {?BulletTemplate}
@@ -26,78 +23,7 @@ function BulletService(config = null): Service(config) constructor {
       : template
   }
 
-  ///@type {EventPump}
-  dispatcher = new EventPump(this, new Map(String, Callable, {
-    "spawn-bullet": function(event, dispatcher) {
-      var template = new BulletTemplate(event.data.template, this
-        .getTemplate(event.data.template)
-        .serialize())
-      
-      var controller = Beans.get(BeanVisuController)
-      Struct.set(template, "x", event.data.x)
-      Struct.set(template, "y", event.data.y)
-      Struct.set(template, "angle", event.data.angle)
-      Struct.set(template, "speed", event.data.speed / 1000)
-      Struct.set(template, "producer", event.data.producer)
-      Struct.set(template, "uid", controller.gridService.generateUID())
-
-      if (event.data.producer == Shroom) {
-        controller.sfxService.play("shroom-shoot")
-      }
-      
-      var bullet = new Bullet(template)
-
-      this.statistics.factoryBullet(bullet)
-      this.bullets.add(bullet)
-      if (event.data.producer == Player) {
-        this.chunkService.add(bullet)
-      }
-
-      //if (this.optimalizationSortEntitiesByTxGroup) {
-      //  controller.gridService.textureGroups.sortItems(this.bullets)
-      //}
-    },
-    "clear-bullets": function(event) {
-      static freeBullet = function(bullet, idx, bulletService) {
-        if (bullet == null) {
-          return
-        }
-
-        if (!bullet.signals.kill) {
-          bullet.signals.freeReason = "expired"
-          //bullet.signal("kill")
-          bullet.signalKill()
-        }
-
-        bulletService.statistics.freeBullet(bullet, bullet.signals.freeReason)
-      }
-
-      this.bullets.forEach(freeBullet, this).clear()
-      this.chunkService.clear()
-    },
-    "reset-templates": function(event) {
-      this.statistics.reset()
-      this.templates.clear()
-      this.dispatcher.container.clear()
-    },
-  }), {
-    loggerPrefix: "BulletService",
-    enableLogger: true,
-    catchException: false,
-  })
-
-  ///@type {TaskExecutor}
-  executor = new TaskExecutor(this, { 
-    loggerPrefix: "BulletService",
-    enableLogger: true,
-    catchException: false,
-    exceptionCallback: function(task, exception) {
-      task.status = TaskStatus.REJECTED
-      var message = $"'BulletService::executor' (task.name: {task.name}), fatal error: {exception.message}"
-      Beans.get(BeanVisuController).exceptionDebugHandler(message, exception)
-    },
-  })
-
+  ///@type {Struct}
   statistics = {
     spawnedByPlayer: 0,
     spawnedByShrooms: 0,
@@ -154,6 +80,59 @@ function BulletService(config = null): Service(config) constructor {
     },
   }
 
+  ///@type {EventPump}
+  dispatcher = new EventPump(this, new Map(String, Callable, {
+    "spawn-bullet": function(event, dispatcher) {
+      this.context.spawnBullet(
+        event.data.template,
+        event.data.producer, 
+        event.data.x, 
+        event.data.y, 
+        event.data.angle, 
+        event.data.speed / GRID_ITEM_SPEED_SCALE
+      )
+    },
+    "clear-bullets": function(event) {
+      static freeBullet = function(bullet, idx, bulletService) {
+        if (bullet == null) {
+          return
+        }
+
+        if (!bullet.signals.kill) {
+          bullet.signals.freeReason = "expired"
+          bullet.signalKill()
+        }
+
+        bulletService.statistics
+          .freeBullet(bullet, bullet.signals.freeReason)
+      }
+
+      this.bullets.forEach(freeBullet, this).clear()
+      this.chunkService.clear()
+    },
+    "reset-templates": function(event) {
+      this.statistics.reset()
+      this.templates.clear()
+      this.dispatcher.container.clear()
+    },
+  }), {
+    loggerPrefix: "BulletService",
+    enableLogger: true,
+    catchException: false,
+  })
+
+  ///@type {TaskExecutor}
+  executor = new TaskExecutor(this, { 
+    loggerPrefix: "BulletService",
+    enableLogger: true,
+    catchException: false,
+    exceptionCallback: function(task, exception) {
+      task.status = TaskStatus.REJECTED
+      var message = $"'BulletService::executor' (task.name: {task.name}), fatal error: {exception.message}"
+      Beans.get(BeanVisuController).exceptionDebugHandler(message, exception)
+    },
+  })
+
   ///@param {String} name
   ///@param {Shroom|Player} producer
   ///@param {Number} x
@@ -201,7 +180,6 @@ function BulletService(config = null): Service(config) constructor {
     }
 
     this.statistics.factoryBullet(bullet)
-
 
     if (onDeath) {
       bullet.fadeIn = 1.0
@@ -280,54 +258,61 @@ function BulletService(config = null): Service(config) constructor {
       }
 
       bullet.update(controller)
-      if (bullet.signals.kill) {
-        this.statistics.freeBullet(bullet, bullet.signals.freeReason)
-        if (bullet.producer == Player) {
-          this.chunkService.remove(bullet)
-        }
+      if (!bullet.signals.kill) {
+        continue
+      }
 
-        this.bullets.remove(idx)
-        bullet.free()
-        
-        if (bullet.onDeath != null) {
-          for (var onDeathIdx = 0; onDeathIdx < bullet.onDeathAmount; onDeathIdx++) {
-            var rngDir = bullet.onDeathAngleRng ? choose(1, -1) : 1
-            var rngSpd = random(bullet.onDeathRngSpeed)
-            var dir = bullet.angle + (rngDir * bullet.onDeathAngle) 
-              + (rngDir * onDeathIdx * bullet.onDeathAngleStep * Math.pow(bullet.onDeathAngleIncrease, clamp(idx - 1, 1, bullet.onDeathAmount))) 
-              + (rngDir * (random(2.0 * bullet.onDeathRngStep) - bullet.onDeathRngStep))
-            var spd = clamp(abs(bullet.onDeathSpeedMerge 
-              ? (rngSpd + (bullet.speed * GRID_ITEM_SPEED_SCALE) + bullet.onDeathSpeed) 
-              : (rngSpd + bullet.onDeathSpeed)), 0.1, 99.9)
+      this.statistics
+        .freeBullet(bullet, bullet.signals.freeReason)
 
-            var angleOffset = null
-            var angleOffsetRng = null
-            var sumAngleOffset = null
-            var speedOffset = null
-            var sumSpeedOffset = null
-            var lifespan = null
-            var damage = null
-            var onDeath = true
-            this.spawnBullet(
-              bullet.onDeath, 
-              bullet.producer,
-              bullet.x, 
-              bullet.y,
-              dir,
-              spd,
-              angleOffset,
-              angleOffsetRng,
-              sumAngleOffset,
-              speedOffset,
-              sumSpeedOffset,
-              lifespan,
-              damage,
-              onDeath
-            )
-          }
-        }
+      if (bullet.producer == Player) {
+        this.chunkService.remove(bullet)
+      }
+
+      this.bullets.remove(idx)
+      bullet.free()
+      
+      if (bullet.onDeath == null) {
+        continue
+      }
+
+      for (var onDeathIdx = 0; onDeathIdx < bullet.onDeathAmount; onDeathIdx++) {
+        var rngDir = bullet.onDeathAngleRng ? choose(1, -1) : 1
+        var rngSpd = random(bullet.onDeathRngSpeed)
+        var dir = bullet.angle + (rngDir * bullet.onDeathAngle) 
+          + (rngDir * onDeathIdx * bullet.onDeathAngleStep * Math.pow(bullet.onDeathAngleIncrease, clamp(idx - 1, 1, bullet.onDeathAmount))) 
+          + (rngDir * (random(2.0 * bullet.onDeathRngStep) - bullet.onDeathRngStep))
+        var spd = clamp(abs(bullet.onDeathSpeedMerge 
+          ? (rngSpd + (bullet.speed * GRID_ITEM_SPEED_SCALE) + bullet.onDeathSpeed) 
+          : (rngSpd + bullet.onDeathSpeed)), 0.1, 99.9)
+
+        var angleOffset = null
+        var angleOffsetRng = null
+        var sumAngleOffset = null
+        var speedOffset = null
+        var sumSpeedOffset = null
+        var lifespan = null
+        var damage = null
+        var onDeath = true
+        this.spawnBullet(
+          bullet.onDeath, 
+          bullet.producer,
+          bullet.x, 
+          bullet.y,
+          dir,
+          spd,
+          angleOffset,
+          angleOffsetRng,
+          sumAngleOffset,
+          speedOffset,
+          sumSpeedOffset,
+          lifespan,
+          damage,
+          onDeath
+        )
       }
     }
+
     return this
   }
 

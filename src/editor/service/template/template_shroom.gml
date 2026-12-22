@@ -19,6 +19,7 @@ function template_shroom(json) {
   if (use_shroom_mask == null) {
     use_shroom_mask = Struct.getIfType(json, "mask", Struct) != null
   }
+
   return {
     name: Assert.isType(json.name, String),
     store: new Map(String, Struct, {
@@ -35,6 +36,14 @@ function template_shroom(json) {
       "use_shroom_healthPoints": {
         type: Boolean,
         value: Struct.getIfType(json, "use_shroom_healthPoints", Boolean, false),
+      },
+      "shroom_hostile": {
+        type: Boolean,
+        value: Struct.getIfType(json, "hostile", Boolean, true),
+      },
+      "shroom_immortal": {
+        type: Boolean,
+        value: Struct.getIfType(json, "immortal", Boolean, false),
       },
       "shroom_health-points": {
         type: Number,
@@ -262,6 +271,33 @@ function template_shroom(json) {
           image: { hidden: { key: "shroom_hide" } },
         },
       },
+      VETitleComponent("shroom-hostile", {
+        background: VETheme.color.side,
+        hidden: { key: "shroom_hide" },
+        enable: { key: "shroom_hostile" },
+        label: { text: "Hostile" },
+        checkbox: {
+          spriteOn: { name: "visu_texture_checkbox_on" },
+          spriteOff: { name: "visu_texture_checkbox_off" },
+          store: { key: "shroom_hostile" },
+        },
+        input: { },
+      }),
+      VETitleComponent("shroom-immortal", {
+        background: VETheme.color.side,
+        hidden: { key: "shroom_hide" },
+        enable: { key: "shroom_immortal" },
+        label: { text: "Immortal" },
+        checkbox: {
+          spriteOn: { name: "visu_texture_checkbox_on" },
+          spriteOff: { name: "visu_texture_checkbox_off" },
+          store: { key: "shroom_immortal" },
+        },
+        input: { },
+      }),
+      VELineHComponent("shroom-immortal-line-h", {
+        hidden: { key: "shroom_hide" },
+      }),
       {
         name: "en-shr_texture",
         template: VEComponents.get("property"),

@@ -199,6 +199,14 @@ function VisuEditorController(config = null): Service(config) constructor {
       type: Boolean,
       value: Assert.isType(Visu.settings.getValue("visu.editor.timeline-follow", false), Boolean),
     },
+    "timeline-use-accordion": {
+      type: Boolean,
+      value: Assert.isType(Visu.settings.getValue("visu.editor.timeline-use-accordion", false), Boolean),
+    },
+    "timeline-use-brush": {
+      type: Boolean,
+      value: Assert.isType(Visu.settings.getValue("visu.editor.timeline-use-brush", false), Boolean),
+    },
     "update-services": {
       type: Boolean,
       value: Assert.isType(Visu.settings.getValue("visu.editor.update-services", false), Boolean),
@@ -540,6 +548,8 @@ function VisuEditorController(config = null): Service(config) constructor {
     this.store.get("render-brush").addSubscriber(Visu.generateSettingsSubscriber("visu.editor.render-brush"))
     this.store.get("timeline-zoom").addSubscriber(Visu.generateSettingsSubscriber("visu.editor.timeline-zoom"))
     this.store.get("timeline-follow").addSubscriber(Visu.generateSettingsSubscriber("visu.editor.timeline-follow"))
+    this.store.get("timeline-use-accordion").addSubscriber(Visu.generateSettingsSubscriber("visu.editor.timeline-use-accordion"))
+    this.store.get("timeline-use-brush").addSubscriber(Visu.generateSettingsSubscriber("visu.editor.timeline-use-brush"))
     this.store.get("update-services").addSubscriber(Visu.generateSettingsSubscriber("visu.editor.update-services"))
     
     this.layout = this.factoryLayout()
@@ -572,9 +582,10 @@ function VisuEditorController(config = null): Service(config) constructor {
           minWidth: 1,
           maxWidth: 1,
           percentageWidth: 0.2,
+          nodeName: "status-bar",
           width: function() { return round(clamp(max(this.percentageWidth * this.context.width(), 
             this.minWidth), this.minWidth, this.maxWidth)) },
-          height: function() { return Struct.get(this.context.nodes, "timeline").top()
+          height: function() { return Struct.get(this.context.nodes, this.nodeName).top()
             - Struct.get(this.context.nodes, "title-bar").bottom() },
           y: function() { return Struct.get(this.context.nodes, "title-bar").bottom() },
         },
@@ -616,12 +627,14 @@ function VisuEditorController(config = null): Service(config) constructor {
           minWidth: 1,
           maxWidth: 1,
           percentageWidth: 0.2,
+          useTimelineBrush: false,
           width: function() { 
             return round(clamp(this.percentageWidth * this.context.width(), this.minWidth, this.maxWidth))
           },
           height: function() { return this.context.height()
             - Struct.get(this.context.nodes, "title-bar").height()
-            - Struct.get(this.context.nodes, "status-bar").height() },
+            - Struct.get(this.context.nodes, "status-bar").height()
+            - (this.useTimelineBrush ? 0.0 : Struct.get(this.context.nodes, "timeline").height()) },
           x: function() { return this.context.x() + this.context.width() - this.width() },
           y: function() { return Struct.get(this.context.nodes, "title-bar").bottom() },
         },
@@ -630,11 +643,15 @@ function VisuEditorController(config = null): Service(config) constructor {
           minHeight: 1,
           maxHeight: 1,
           percentageHeight: 0.25,
+          useAccordion: false,
+          useTimelineBrush: false,
           width: function() { return this.context.width()
-            - Struct.get(this.context.nodes, "brush-toolbar").width() },
+            - (this.useAccordion ? Struct.get(this.context.nodes, "accordion").width() : 0.0)
+            - (this.useTimelineBrush ? Struct.get(this.context.nodes, "brush-toolbar").width() : 0.0) },
           height: function() { 
             return floor(clamp(this.percentageHeight * this.context.height(), this.minHeight, this.maxHeight))
           },
+          x: function() { return this.useAccordion ? this.context.nodes.accordion.right() : this.context.x() },
           y: function() { return this.context.y() + this.context.height() - this.height()
             - Struct.get(this.context.nodes, "status-bar").height() },
         },
@@ -705,6 +722,9 @@ function VisuEditorController(config = null): Service(config) constructor {
     var lerpFactor = 0.2
     var renderBrush = this.store.getValue("render-brush")
     var brushNode = Struct.get(this.layout.nodes, "brush-toolbar")
+    var timelineUseAccordion = this.store.getValue("timeline-use-accordion")
+    var timelineUseBrush = this.store.getValue("timeline-use-brush")
+    brushNode.useTimelineBrush = timelineUseBrush
     var brushNodePreviousMaxWidth = brushNode.maxWidth
     if (renderBrush) {
       brushNode.minWidth = floor(lerp(brushNode.minWidth, 288, lerpFactor))  
@@ -726,6 +746,8 @@ function VisuEditorController(config = null): Service(config) constructor {
 
     var renderTimeline = this.store.getValue("render-timeline")
     var timelineNode = Struct.get(this.layout.nodes, "timeline")
+    timelineNode.useAccordion = timelineUseAccordion
+    timelineNode.useTimelineBrush = timelineUseBrush
     var timelineNodePreviousMaxHeight = timelineNode.maxHeight
     if (renderTimeline) {
       timelineNode.minHeight = floor(lerp(timelineNode.minHeight, 96, lerpFactor))
@@ -755,6 +777,7 @@ function VisuEditorController(config = null): Service(config) constructor {
 
     var renderEvent = this.store.getValue("render-event")
     var accordionNode = Struct.get(this.layout.nodes, "accordion")
+    accordionNode.nodeName = timelineUseAccordion ? "status-bar" : "timeline"
     var accordionNodePreviousMaxWidth = accordionNode.maxWidth
     if (renderEvent) {
       accordionNode.minWidth = floor(lerp(accordionNode.minWidth, 288, lerpFactor))

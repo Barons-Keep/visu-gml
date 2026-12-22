@@ -164,6 +164,8 @@ function VETemplate(json) constructor {
       mask: this.store.getValue("shroom_mask").serialize(),
       lifespanMax: this.store.getValue("shroom_lifespan"),
       healthPoints: this.store.getValue("shroom_health-points"),
+      hostile: this.store.getValue("shroom_hostile"),
+      immortal: this.store.getValue("shroom_immortal"),
       inherit: JSON.parse(this.store.getValue("shroom_inherit")).getContainer(),
       onDamage: JSON.parse(this.store.getValue("shroom_on_damage")).getContainer(),
       onDeath: JSON.parse(this.store.getValue("shroom_on_death")).getContainer(),

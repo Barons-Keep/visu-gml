@@ -2849,7 +2849,7 @@ function init_VETemplateToolbar() {
                       + titleNode.height() + titleNode.__margin.top + titleNode.__margin.bottom
                     var bottom = GuiHeight()
                       - statusBar.layout.height() 
-                      - (timelineNode.height() + timelineNode.__margin.top + timelineNode.__margin.bottom)
+                      - (timelineNode.useAccordion ? 0.0 : (timelineNode.height() + timelineNode.__margin.top + timelineNode.__margin.bottom))
                       - (controlNode.height() + controlNode.__margin.top + controlNode.__margin.bottom)
                       - viewEventInspectorNode.height() - viewEventInspectorNode.__margin.top - viewEventInspectorNode.__margin.bottom
                     var length = bottom - top
@@ -2884,7 +2884,7 @@ function init_VETemplateToolbar() {
                   + titleNode.height() + titleNode.__margin.top + titleNode.__margin.bottom
                 var bottom = GuiHeight()
                   - statusBar.layout.height() 
-                  - (timelineNode.height() + timelineNode.__margin.top + timelineNode.__margin.bottom)
+                  - (timelineNode.useAccordion ? 0.0 : (timelineNode.height() + timelineNode.__margin.top + timelineNode.__margin.bottom))
                   - (controlNode.height() + controlNode.__margin.top + controlNode.__margin.bottom)
                   - viewEventInspectorNode.height() - viewEventInspectorNode.__margin.top - viewEventInspectorNode.__margin.bottom
                 var length = bottom - top

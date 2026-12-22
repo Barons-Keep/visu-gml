@@ -1063,11 +1063,13 @@ function init_VEBrushToolbar() {
                 } else {
                   var editor = Beans.get(BeanVisuEditorController)
                   var height = editor.brushToolbar.layout.height()
+                  var brushToolbar = Struct.get(editor.layout.nodes, "brush-toolbar")
                   if (this.__height != height) {
                     this.__height = height
                     var uiService = Beans.get(BeanVisuEditorController).uiService
                     var titleBar = uiService.find("ve-title-bar")
                     var statusBar = uiService.find("ve-status-bar")
+                    var timeline = editor.uiService.find("ve-timeline-events")
                     var barNode = Struct.get(this.context.layout.context.nodes, "bar")
                     var brushNode = Struct.get(this.context.layout.context.nodes, "brush-view")
                     var toolNode = Struct.get(this.context.layout.context.nodes, "inspector-tool")
@@ -1077,7 +1079,11 @@ function init_VEBrushToolbar() {
                     var top = titleBar.layout.height()
                       + barNode.height() + barNode.__margin.top + barNode.__margin.bottom
                       + typeNode.height() + typeNode.__margin.top + typeNode.__margin.bottom
-                    var bottom = GuiHeight() - statusBar.layout.height() - (controlNode.height() + controlNode.__margin.top + controlNode.__margin.bottom) - (toolNode.height() + toolNode.__margin.top + toolNode.__margin.bottom)
+                    var bottom = GuiHeight() 
+                      - statusBar.layout.height() 
+                      - (controlNode.height() + controlNode.__margin.top + controlNode.__margin.bottom)
+                      - (toolNode.height() + toolNode.__margin.top + toolNode.__margin.bottom)
+                      - (brushToolbar.useTimelineBrush ? 0.0 : timeline.layout.height())
                     var length = bottom - top
                     var before = inspectorNode.percentageHeight
                     inspectorNode.percentageHeight = clamp(inspectorNode.percentageHeight, 4.0 / length, 1.0 - (48.0 / length))
@@ -1091,9 +1097,11 @@ function init_VEBrushToolbar() {
               updateLayout: new BindIntent(function(_position) {
               //updateLayout: new BindIntent(function(_position, _percentageHeight) {
                 var editor = Beans.get(BeanVisuEditorController)
+                var brushToolbar = Struct.get(editor.layout.nodes, "brush-toolbar")
                 var uiService = Beans.get(BeanVisuEditorController).uiService
                 var titleBar = uiService.find("ve-title-bar")
                 var statusBar = uiService.find("ve-status-bar")
+                var timeline = editor.uiService.find("ve-timeline-events")
                 var barNode = Struct.get(this.context.layout.context.nodes, "bar")
                 var brushNode = Struct.get(this.context.layout.context.nodes, "brush-view")
                 var inspectorNode = Struct.get(this.context.layout.context.nodes, "inspector-view")
@@ -1103,7 +1111,11 @@ function init_VEBrushToolbar() {
                 var top = titleBar.layout.height()
                   + barNode.height() + barNode.__margin.top + barNode.__margin.bottom
                   + typeNode.height() + typeNode.__margin.top + typeNode.__margin.bottom
-                var bottom = GuiHeight() - statusBar.layout.height() - (controlNode.height() + controlNode.__margin.top + controlNode.__margin.bottom) - (toolNode.height() + toolNode.__margin.top + toolNode.__margin.bottom)
+                var bottom = GuiHeight()
+                  - statusBar.layout.height()
+                  - (controlNode.height() + controlNode.__margin.top + controlNode.__margin.bottom)
+                  - (toolNode.height() + toolNode.__margin.top + toolNode.__margin.bottom)
+                  - (brushToolbar.useTimelineBrush ? 0.0 : timeline.layout.height())
                 var length = bottom - top
                 var position = clamp(_position - top, 4.0, length - 4.0)
                 var before = inspectorNode.percentageHeight

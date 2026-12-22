@@ -143,10 +143,17 @@ function VETitleBar(_editor) constructor {
           },
           trackControl: {
             name: "title-bar.trackControl",
-            x: function() { return this.context.nodes.event.left() 
+            x: function() { return this.context.nodes.timelineUseAccordion.left() 
               - this.width() - this.__margin.right },
             y: function() { return 0 },
             width: function() { return this.context.height() },
+          },
+          timelineUseAccordion: {
+            name: "title-bar.timelineUseAccordion",
+            x: function() { return this.context.nodes.event.left() 
+              - this.width() - this.__margin.right },
+            y: function() { return 0 },
+            width: function() { return this.context.height() }
           },
           event: {
             name: "title-bar.event",
@@ -164,6 +171,13 @@ function VETitleBar(_editor) constructor {
           },
           brush: {
             name: "title-bar.brush",
+            x: function() { return this.context.nodes.timelineUseBrush.left() 
+              - this.width() - this.__margin.right },
+            y: function() { return 0 },
+            width: function() { return this.context.height() },
+          },
+          timelineUseBrush: {
+            name: "title-bar.timelineUseBrush",
             x: function() { return this.context.nodes.sceneConfigPreview.left() 
               - this.width() - this.__margin.right },
             y: function() { return 0 },
@@ -1152,6 +1166,12 @@ function VETitleBar(_editor) constructor {
             spriteOff: { name: "texture_ve_title_bar_icons", frame: 4, alpha: 0.5 },
             store: { key: "render-trackControl" },
           }),
+          "button_ve-title-bar_timeline_use_accordion": factoryCheckboxButton({
+            layout: layout.nodes.timelineUseAccordion,
+            spriteOn: { name: "texture_ve_title_bar_icons", frame: 6 },
+            spriteOff: { name: "texture_ve_title_bar_icons", frame: 6, alpha: 0.5 },
+            store: { key: "timeline-use-accordion" },
+          }),
           "button_ve-title-bar_event": factoryCheckboxButton({
             layout: layout.nodes.event,
             spriteOn: { name: "texture_ve_title_bar_icons", frame: 0 },
@@ -1169,6 +1189,12 @@ function VETitleBar(_editor) constructor {
             spriteOn: { name: "texture_ve_title_bar_icons", frame: 2 },
             spriteOff: { name: "texture_ve_title_bar_icons", frame: 2, alpha: 0.5 },
             store: { key: "render-brush" },
+          }),
+          "button_ve-title-bar_timeline_use_brush": factoryCheckboxButton({
+            layout: layout.nodes.timelineUseBrush,
+            spriteOn: { name: "texture_ve_title_bar_icons", frame: 7 },
+            spriteOff: { name: "texture_ve_title_bar_icons", frame: 7, alpha: 0.5 },
+            store: { key: "timeline-use-brush" },
           }),
           "button_ve-title-fullscreen": factoryCheckboxButton({
             layout: layout.nodes.fullscreen,

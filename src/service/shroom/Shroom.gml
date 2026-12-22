@@ -15,6 +15,7 @@ global.__ShroomTemplateSpawn = {
   lifespanMax: null,
   healthPoints: null,
   hostile: null,
+  immortal: null,
   onDamage: null,
   onDeath: null,
   queue: null,
@@ -52,6 +53,9 @@ function ShroomTemplate(_name, json) constructor {
   
   ///@type {Boolean}
   hostile = Struct.getIfType(json, "hostile", Boolean, true)
+
+  ///@type {Boolean}
+  immortal = Struct.getIfType(json, "immortal", Boolean, false)
 
   ///@type {GMArray}
   inherit = Struct.getIfType(json, "inherit", GMArray, [])
@@ -129,6 +133,7 @@ function ShroomTemplate(_name, json) constructor {
       lifespanMax: this.lifespanMax,
       healthPoints: this.healthPoints,
       hostile: this.hostile,
+      immortal: this.immortal,
       onDamage: this.inherited ? (this.use_shroom_on_damage ? this.onDamage : []) : (this.use_shroom_on_damage ? GMArray.clone(this.onDamage) : []),
       onDeath: this.inherited ? (this.use_shroom_on_death ? this.onDeath : []) : (this.use_shroom_on_death ? GMArray.clone(this.onDeath) : []),
       queue: this.inherited ? (this.use_shroom_queue ? this.queue : []) : (this.use_shroom_queue ? GMArray.clone(this.queue) : []),
@@ -167,6 +172,7 @@ function ShroomTemplate(_name, json) constructor {
     ShroomTemplateSpawn.lifespanMax = lifespan != null ? lifespan : (this.use_shroom_lifespan ? this.lifespanMax : 15)
     ShroomTemplateSpawn.healthPoints = hp != null ? hp : (this.use_shroom_healthPoints ? this.healthPoints : 1)
     ShroomTemplateSpawn.hostile = this.hostile
+    ShroomTemplateSpawn.immortal = this.immortal
     ShroomTemplateSpawn.inherited = this.inherited
     if (ShroomTemplateSpawn.inherited) {
       ShroomTemplateSpawn.onDamage = this.use_shroom_on_damage ? this.onDamage : []
@@ -214,6 +220,9 @@ function Shroom(template): GridItem(template) constructor {
 
   ///@type {Boolean}
   hostile = template.hostile
+
+  ///@type {Boolean}
+  immortal = template.immortal
 
   ///@type {Array<GridItemFeature>}
   onDamage = parseFeatures(template.onDamage)
@@ -280,7 +289,7 @@ function Shroom(template): GridItem(template) constructor {
   ///@return {Shroom}
   static update = function(controller) {
     gml_pragma("forceinline")
-    if (this.healthPoints == 0.0 && !this.signals.kill) {
+    if (!this.immortal && this.healthPoints == 0.0 && !this.signals.kill) {
       this.signals.freeReason = "shooted"
       this.signalKill()
       //this.signal("kill")
@@ -296,7 +305,7 @@ function Shroom(template): GridItem(template) constructor {
       }
     }
 
-    if (this.signals.kill && (this.signals.bulletCollision 
+    if (!this.immortal && this.signals.kill && (this.signals.bulletCollision 
       || this.signals.playerCollision)) {
       this.updateGridItemFeatures(this, controller, this.onDeath)
       controller.sfxService.play("shroom-die")

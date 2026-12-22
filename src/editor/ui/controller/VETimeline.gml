@@ -190,21 +190,35 @@ function VETimeline(_editor) constructor {
           background: {},
           resize: {
             name: "timeline.resize",
-            x: function() { return 0 },
+            x: function() { return this.context.x() },
             y: function() { return 0 },
             width: function() { return this.context.width() },
             height: function() { return 7 },
           },
           resizeHorizontal: {
             name: "timeline.resizeHorizontal",
-            x: function() { return this.context.nodes.form.right() },
+            x: function() { return this.context.x() + this.context.nodes.form.width() },
+            y: function() { return 0 },
+            width: function() { return 6 },
+            height: function() { return this.context.height() },
+          },
+          __resize: {
+            name: "timeline.__resize",
+            x: function() { return 0 },
+            y: function() { return 0 },
+            width: function() { return this.context.width() },
+            height: function() { return 7 },
+          },
+          __resizeHorizontal: {
+            name: "timeline.__resizeHorizontal",
+            x: function() { return this.context.nodes.form.width() },
             y: function() { return 0 },
             width: function() { return 6 },
             height: function() { return this.context.height() },
           },
           form: {
             name: "timeline.form",
-            minWidth: 200,
+            minWidth: 16,
             maxWidth: 1,
             percentageWidth: 0.2,
             margin: { top: 2, bottom: 1, left: 3, right: 1 },
@@ -220,7 +234,7 @@ function VETimeline(_editor) constructor {
               + this.context.nodes.toolbar.height()
               + this.context.nodes.toolbar.__margin.top
               + this.context.nodes.toolbar.__margin.bottom },
-            x: function() { return 0 },
+            x: function() { return this.context.x() },
             y: function() { return this.context.y() + this.context.nodes.resize.height() + this.__margin.top },
           },
           settings: {
@@ -247,8 +261,11 @@ function VETimeline(_editor) constructor {
           },
           ruler: {
             name: "timeline.ruler",
-            width: function() { return this.context.x() + this.context.width() 
-              - this.context.nodes.resizeHorizontal.right()
+            width: function() { return this.context.width() 
+              - this.context.nodes.form.width()
+              - this.context.nodes.form.__margin.left
+              - this.context.nodes.form.__margin.right
+              - this.context.nodes.resizeHorizontal.width()
               - this.__margin.left
               - this.__margin.right },
             height: function() { return this.context.nodes.form.height() 
@@ -317,7 +334,7 @@ function VETimeline(_editor) constructor {
         items: {
           "resize_timeline": {
             type: UIButton,
-            layout: layout.nodes.resize,
+            layout: layout.nodes.__resize,
             backgroundColor: VETheme.color.primaryShadow,
             clipboard: {
               name: "resize_timeline",
@@ -360,7 +377,6 @@ function VETimeline(_editor) constructor {
               }
             },
             updateLayout: new BindIntent(function(position) {
-              var controller = Beans.get(BeanVisuController)
               var editor = Beans.get(BeanVisuEditorController)
               var node = Beans.get(BeanVisuEditorController).layout.nodes.timeline
               node.percentageHeight = abs((GuiHeight() - 24) - position) / (GuiHeight() - 24)
@@ -387,7 +403,7 @@ function VETimeline(_editor) constructor {
           },
           "resize_horizontal": {
             type: UIButton,
-            layout: layout.nodes.resizeHorizontal,
+            layout: layout.nodes.__resizeHorizontal,
             backgroundColor: VETheme.color.primaryShadow,
             clipboard: {
               name: "resize_horizontal",
@@ -413,7 +429,8 @@ function VETimeline(_editor) constructor {
               var editorIO = Beans.get(BeanVisuEditorIO)
               var mouse = editorIO.mouse
               if (mouse.hasMoved() && mouse.getClipboard() == this.clipboard) {
-                this.updateLayout(MouseUtil.getMouseX())
+                var mouseXOffset = this.context.layout.context.x()
+                this.updateLayout(MouseUtil.getMouseX() - mouseXOffset)
                 this.context.controller.containers.forEach(UIUtil.clampUpdateTimerToCooldown, this.context.updateTimerCooldown)
 
                 // reset accordion timer to avoid ghost effect,
@@ -739,8 +756,7 @@ function VETimeline(_editor) constructor {
 
         ///@param {String} name
         addChannel: new BindIntent(function(name) {
-          var controller = Beans.get(BeanVisuController)
-          var trackService = controller.trackService
+          var trackService = Beans.get(BeanVisuController).trackService
           if (!Core.isType(trackService.track, Track)) {
             Logger.warn("VETimeline", "Load track before adding new channel")
             return
@@ -748,7 +764,8 @@ function VETimeline(_editor) constructor {
 
           var channel = Assert.isType(trackService.track
             .addChannel(name, {
-              parseSettings: controller.parseTrackChannelSettings,
+              parseSettings: Beans.get(BeanVisuController)
+                .parseTrackChannelSettings,
               settingsResolver: function() {
                 return Beans.get(BeanVisuController)
                   .validateTrackChannelSettings(this)
@@ -2711,8 +2728,7 @@ function VETimeline(_editor) constructor {
         layout: layout.nodes.ruler,
         updateArea: Callable.run(UIUtil.updateAreaTemplates.get("applyLayout")),
         updateCustom: function() {
-          var controller = Beans.get(BeanVisuController)
-          var trackService = controller.trackService
+          var trackService = Beans.get(BeanVisuController).trackService
           var duration = trackService.duration
           var width = this.area.getWidth()
           var viewSize = ((1.0 - (clamp(this.state.get("store").getValue("timeline-zoom") - VE_TIMELINE_ZOOM_MIN, 0.0, (VE_TIMELINE_ZOOM_MAX - VE_TIMELINE_ZOOM_MIN)) / (VE_TIMELINE_ZOOM_MAX - VE_TIMELINE_ZOOM_MIN))) * (VE_TIMELINE_ZOOM_MAX - VE_TIMELINE_ZOOM_MIN)) + VE_TIMELINE_ZOOM_MIN
@@ -2731,7 +2747,7 @@ function VETimeline(_editor) constructor {
           var camera = this.state.get("camera")
           var cameraPrevious = this.state.get("cameraPrevious")
           var maxWidth = spd * duration
-          var stateName = controller.fsm.getStateName()
+          var stateName = Beans.get(BeanVisuController).fsm.getStateName()
 
           var followFactor = this.state.get("store").getValue("timeline-follow") ? 2 : 1
           if ((stateName == "play" || stateName == "paused" || time != null) 
@@ -2762,7 +2778,7 @@ function VETimeline(_editor) constructor {
             this.state.set("time", timestamp)
             Beans.get(BeanVisuEditorIO).mouse.clearClipboard()
             Beans.get(BeanDisplayService).setCursor(Cursor.DEFAULT)
-            controller.dispatcher.execute(new Event("rewind", { timestamp: timestamp }))
+            Beans.get(BeanVisuController).dispatcher.execute(new Event("rewind", { timestamp: timestamp }))
           }
 
           if (Optional.is(this.state.get("mouseXTime")) && !mouse_check_button(mb_left)) {

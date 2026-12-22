@@ -393,7 +393,7 @@ function PlayerStats(_player, json) constructor {
             }))
 
             controller.shroomService.shrooms.forEach(function(shroom, index, player) {
-              if (shroom == null) {
+              if (shroom == null || shroom.immortal) {
                 return
               }
 
@@ -922,7 +922,9 @@ function PlayerHandler(json) constructor {
       player.stats.dispatchBomb()
     }
 
-    if (player.signals.shroomCollision != null || player.signals.bulletCollision != null) {
+    if ((player.signals.shroomCollision != null
+          && player.signals.shroomCollision.hostile)
+        || player.signals.bulletCollision != null) {
       this.x.speed = 0.0
       this.y.speed = 0.0
       player.stats.dispatchDeath()

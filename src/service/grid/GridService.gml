@@ -921,7 +921,7 @@ function GridService(_config = null): Service(_config) constructor {
 
         if (shroom.collide(player)) {
           shroom.signalPlayerCollision(player)
-          if (!shroom.signals.kill) {
+          if (!shroom.signals.kill && !shroom.immortal) {
             shroom.signals.freeReason = "shooted"
             shroom.signalKill()
           }
@@ -935,10 +935,12 @@ function GridService(_config = null): Service(_config) constructor {
         }
 
         if (shroom.fadeIn >= 1.0 && shroom.collide(player)) {
-          shroom.healthPoints = clamp(shroom.healthPoints - 1.0, 0, 9999.9)
           player.signalShroomCollision(shroom)
           shroom.signalPlayerCollision(player)
-          shroom.signalDamage(true)
+          if (shroom.hostile) {
+            shroom.healthPoints = clamp(shroom.healthPoints - 1.0, 0, 9999.9)
+            shroom.signalDamage(true)
+          }
         }
       }
     }

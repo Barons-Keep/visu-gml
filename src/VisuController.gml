@@ -194,29 +194,24 @@ function VisuController(config = null): Service(config) constructor {
 
         return
       }
-
-      var fsmEvent = new Event("transition", { 
-        name: "rewind", 
-        data: {
-          resume: Struct.getIfType(event.data, "resume", Boolean, this.fsm.getStateName() == "play"),
-          timestamp: Assert.isType(event.data.timestamp, Number, "Timestamp must be type of Number"),
-          videoServiceAttempts: Struct.getDefault(event.data, "rewindVideo", false)
-            ? Struct.getIfType(
-                event.data,
-                "videoServiceAttempts",
-                Number,
-                Core.getProperty("core.video-service.attempts", 3)
-              )
-            : 0.0,
-        }
-      })
       
       if (Core.isType(event.promise, Promise)) {
-        fsmEvent.setPromise(event.promise)
+        event.promise.fullfill()
         event.setPromise(null)
       }
 
-      this.fsm.dispatcher.execute(fsmEvent)
+      this.fsm.transition("rewind", {
+        resume: Struct.getIfType(event.data, "resume", Boolean, this.fsm.getStateName() == "play"),
+        timestamp: Assert.isType(event.data.timestamp, Number, "Timestamp must be type of Number"),
+        videoServiceAttempts: Struct.getDefault(event.data, "rewindVideo", false)
+          ? Struct.getIfType(
+              event.data,
+              "videoServiceAttempts",
+              Number,
+              Core.getProperty("core.video-service.attempts", 3)
+            )
+          : 0.0,
+      })
     },
     "quit": function(event) {
       this.fsm.transition("quit")

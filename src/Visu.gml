@@ -1927,6 +1927,8 @@ function _Visu() constructor {
     this.settings.set(new SettingEntry({ name: "visu.editor.accordion.render-template-toolbar", type: SettingTypes.BOOLEAN, defaultValue: false }))
     this.settings.set(new SettingEntry({ name: "visu.editor.timeline-zoom", type: SettingTypes.NUMBER, defaultValue: 10 }))
     this.settings.set(new SettingEntry({ name: "visu.editor.timeline-follow", type: SettingTypes.BOOLEAN, defaultValue: false }))
+    this.settings.set(new SettingEntry({ name: "visu.editor.timeline-use-accordion", type: SettingTypes.BOOLEAN, defaultValue: false }))
+    this.settings.set(new SettingEntry({ name: "visu.editor.timeline-use-brush", type: SettingTypes.BOOLEAN, defaultValue: false }))
     this.settings.set(new SettingEntry({ name: "visu.editor.update-services", type: SettingTypes.BOOLEAN, defaultValue: false }))
     this.settings.set(new SettingEntry({ name: "visu.keyboard.player.up", type: SettingTypes.NUMBER, defaultValue: ord("W") }))
     this.settings.set(new SettingEntry({ name: "visu.keyboard.player.down", type: SettingTypes.NUMBER, defaultValue: ord("S") }))
