@@ -145,6 +145,18 @@ function VisuRenderer() constructor {
   shaderGaussianBlur = ShaderUtil.fetch("shader_gaussian_blur")
 
   ///@private
+  ///@type {Struct}
+  shaderGaussianBlur2Pass = ShaderUtil.fetch("shader_gaussian_blur_2pass")
+
+  ///@private
+  ///@type {Surface}
+  gaussianBlur2PassTempSurface = new Surface({ name: "gaussianBlur2PassTempSurface", width: GuiWidth(), height: GuiHeight(), depth: false })
+
+  ///@private
+  ///@type {Surface}
+  gaussianBlur2PassSurface = new Surface({ name: "gaussianBlur2PassSurface", width: GuiWidth(), height: GuiHeight(), depth: false })
+
+  ///@private
   ///@type {Boolean}
   renderEditorMode = Core.getProperty("visu.editor.renderEditorMode", false)
 
@@ -610,6 +622,7 @@ function VisuRenderer() constructor {
       ? this.renderDebugSurfaces
       : this.renderGUIGameSurface
 
+    /*
     if (enableBlur && blur > 0.0) {
       GPU.set.shader(this.shaderGaussianBlur)
       var uniform = this.shaderGaussianBlur.uniforms.get("u_resolution")
@@ -620,6 +633,42 @@ function VisuRenderer() constructor {
     } else {
       renderBlur(layout)
     }
+    */
+   
+    if (enableBlur && blur > 0.0) {
+      var width = layout.width()
+      var height = layout.height()
+      this.gaussianBlur2PassTempSurface.update(width, height)
+      this.gaussianBlur2PassSurface.update(width, height)
+
+      GPU.set.shader(this.shaderGaussianBlur2Pass)
+      var resolution = this.shaderGaussianBlur2Pass.uniforms.get("u_resolution")
+      var mode = this.shaderGaussianBlur2Pass.uniforms.get("u_mode")
+      var size = this.shaderGaussianBlur2Pass.uniforms.get("u_size")
+
+      resolution.setter(resolution.asset, width, height)
+      mode.setter(mode.asset, 1.0, 0.0)
+      size.set((blur / 24.0) * 2.0)
+
+      GPU.set.surface(this.gaussianBlur2PassTempSurface)
+      GPU.render.clear(c_black)
+      renderBlur(layout)
+      GPU.reset.surface()
+
+      mode.setter(mode.asset, 0.0, 1.0)
+      
+      GPU.set.surface(this.gaussianBlur2PassSurface)
+      GPU.render.clear(c_black)
+      this.gaussianBlur2PassTempSurface.renderStretched(width, height)
+      GPU.reset.surface()
+
+      GPU.reset.shader()
+
+      this.gaussianBlur2PassSurface.renderStretched(width, height)
+    } else {
+      renderBlur(layout)
+    }
+      
     return this
   }
 
@@ -738,6 +787,8 @@ function VisuRenderer() constructor {
   ///@return {VisuRenderer}
   free = function() {
     this.gridRenderer.free()
+    this.gaussianBlur2PassTempSurface.free()
+    this.gaussianBlur2PassSurface.free()
     return this
   }
 }

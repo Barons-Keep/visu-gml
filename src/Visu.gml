@@ -1801,6 +1801,7 @@ function _Visu() constructor {
     ShaderFractalBloom.install(SHADERS, SHADER_CONFIGS)
     ShaderFunkFlux.install(SHADERS, SHADER_CONFIGS)
     ShaderGaussianBlur.install(SHADERS, SHADER_CONFIGS)
+    ShaderGaussianBlur2Pass.install(SHADERS, SHADER_CONFIGS)
     //ShaderHyperspace.install(SHADERS, SHADER_CONFIGS)
     ShaderPolycular.install(SHADERS, SHADER_CONFIGS)
     ShaderWarpPulse.install(SHADERS, SHADER_CONFIGS)
