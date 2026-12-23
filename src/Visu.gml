@@ -1355,6 +1355,7 @@ function _Visu() constructor {
       var month = string_replace(string_format(date_get_month(GM_build_date), 2, 0), " ", "0")
       var day = string_replace(string_format(date_get_day(GM_build_date), 2, 0), " ", "0")
       this._version = $"{year}.{month}.{day}"
+      this._version = "1.0.3"
     }
 
     return this._version

@@ -1272,9 +1272,9 @@ function init_VETemplateToolbar() {
                           return TaskUtil.factory.dummy()
                         }
 
-                        task.state.set("store", this.state.store)
+                        Struct.set(task.state, "store", this.state.store)
                         task.whenFinish(function() {
-                          var type = this.state.get("store").get("type")
+                          var type = this.state.store.get("type")
                           type.set(type.get())
                         })
                         Beans.get(BeanVisuController).executor.add(task)
@@ -1304,9 +1304,9 @@ function init_VETemplateToolbar() {
                           return TaskUtil.factory.dummy()
                         }
 
-                        task.state.set("store", this.state.store)
+                        Struct.set(task.state, "store", this.state.store)
                         task.whenFinish(function() {
-                          var type = this.state.get("store").get("type")
+                          var type = this.state.store.get("type")
                           type.set(type.get())
                         })
                         Beans.get(BeanVisuController).executor.add(task)
@@ -1336,9 +1336,9 @@ function init_VETemplateToolbar() {
                           return TaskUtil.factory.dummy()
                         }
 
-                        task.state.set("store", this.state.store)
+                        Struct.set(task.state, "store", this.state.store)
                         task.whenFinish(function() {
-                          var type = this.state.get("store").get("type")
+                          var type = this.state.store.get("type")
                           type.set(type.get())
                         })
                         Beans.get(BeanVisuController).executor.add(task)
@@ -1368,9 +1368,9 @@ function init_VETemplateToolbar() {
                           return TaskUtil.factory.dummy()
                         }
 
-                        task.state.set("store", this.state.store)
+                        Struct.set(task.state, "store", this.state.store)
                         task.whenFinish(function() {
-                          var type = this.state.get("store").get("type")
+                          var type = this.state.store.get("type")
                           type.set(type.get())
                         })
                         Beans.get(BeanVisuController).executor.add(task)
@@ -1400,9 +1400,9 @@ function init_VETemplateToolbar() {
                           return TaskUtil.factory.dummy()
                         }
 
-                        task.state.set("store", this.state.store)
+                        Struct.set(task.state, "store", this.state.store)
                         task.whenFinish(function() {
-                          var type = this.state.get("store").get("type")
+                          var type = this.state.store.get("type")
                           type.set(type.get())
                         })
                         Beans.get(BeanVisuController).executor.add(task)
@@ -1432,9 +1432,9 @@ function init_VETemplateToolbar() {
                           return TaskUtil.factory.dummy()
                         }
 
-                        task.state.set("store", this.state.store)
+                        Struct.set(task.state, "store", this.state.store)
                         task.whenFinish(function() {
-                          var type = this.state.get("store").get("type")
+                          var type = this.state.store.get("type")
                           type.set(type.get())
                         })
                         Beans.get(BeanVisuController).executor.add(task)
