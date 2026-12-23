@@ -1472,9 +1472,9 @@ function VisuMenu(_config = null) constructor {
           }
         ))
       .set(
-        "_1_container_container_visu-menu.statistics",
+        "_1_container_visu-menu.statistics",
         new UI({
-          name: "_container_visu-menu.statistics",
+          name: "_1_container_visu-menu.statistics",
           state: new Map(String, any, {
             "surface-alpha": 0.999,
             "background-alpha": 0.0,
@@ -1636,8 +1636,10 @@ function VisuMenu(_config = null) constructor {
       blur.startValue = blur.value
       blur.reset()
 
-      this.dispatcher.execute(new Event("close"))
-      this.executor.tasks.clear()
+      if (this.containers.size() > 0) {
+        this.dispatcher.execute(new Event("close"))
+      }
+
       this.back = Struct.getIfType(event.data, "back", Callable)
       this.backData = Struct.get(event.data, "backData")
       this.isMainMenu = Struct.getIfType(event.data, "isMainMenu", Boolean, false)
@@ -1690,7 +1692,8 @@ function VisuMenu(_config = null) constructor {
           name: key, 
           quiet: true,
         }))
-      }, controller.uiService).clear()
+      }, controller.uiService)
+      this.containers.clear()
       this.executor.tasks.clear()
     },
     "back": function(event) {
@@ -1717,7 +1720,11 @@ function VisuMenu(_config = null) constructor {
 
       this.send(new Event("close", { fade: true }))
     },
-  }))
+  }), {
+    loggerPrefix: "VisuMenu",
+    enableLogger: true,
+    catchException: false,
+  })
 
   ///@type {TaskExecutor}
   executor = new TaskExecutor(this, { 

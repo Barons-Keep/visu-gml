@@ -482,8 +482,7 @@ function VisuIO(config = null): Service(config) constructor {
         }
 
         var editor = Beans.get(Visu.modules().editor.controller)
-        if (editor != null
-            && editor.renderUI) {
+        if (editor != null && editor.renderUI) {
           break
         }
 
@@ -495,28 +494,33 @@ function VisuIO(config = null): Service(config) constructor {
           break
         }
 
-        menu.send(new Event("back") )
-        controller.sfxService.play("menu-select-entry")
-        if (menu.back == null) {
+        if (menu.back != null) {
+          menu.send(new Event("back"))
+          controller.sfxService.play("menu-select-entry")
           break
         }
-
-        if (!controller.trackService.isTrackLoaded()
-            || controller.trackService.track.audio.isLoaded() 
-            || 1 < abs(controller.trackService.time - controller.trackService.duration)) {
+        
+        if (controller.trackService.track.audio.isLoaded() 
+            && 0.0 < abs(controller.trackService.time - controller.trackService.duration)) {
           controller.send(new Event("play"))
+          menu.send(new Event("back"))
+          controller.sfxService.play("menu-select-entry")
           break
         }
 
         var editor = Beans.get(Visu.modules().editor.controller)
-        if (editor == null) {
-          menu.send(factory())
+        var editorIO = Beans.get(Visu.modules().editor.io)
+        if (editor != null && editorIO != null) {
+          menu.send(new Event("back"))
+          controller.sfxService.play("menu-select-entry")
+          controller.send(new Event("rewind", {
+            resume: true,
+            timestamp: 0.0,
+          }))
+          break
         }
 
-        controller.send(new Event("rewind", {
-          resume: true,
-          timestamp: 0.0,
-        }))
+        menu.send(factory())
         break
     }
 
