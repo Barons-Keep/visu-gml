@@ -36,7 +36,7 @@ function factoryVisuMenuOpenGraphicsEvent(_config = null) {
             callback: new BindIntent(function() {
               var value = Visu.settings.getValue("visu.graphics.vsync")
               Visu.settings.setValue("visu.graphics.vsync", !value).save()
-              display_reset(Visu.settings.getValue("visu.graphics.aa"), Visu.settings.getValue("visu.graphics.vsync"))
+              display_reset(display_aa, Visu.settings.getValue("visu.graphics.vsync"))
               Beans.get(BeanVisuController).sfxService.play("menu-use-entry")
             }),
             onMouseReleasedLeft: function() {
@@ -50,7 +50,7 @@ function factoryVisuMenuOpenGraphicsEvent(_config = null) {
             callback: function() {
               var value = Visu.settings.getValue("visu.graphics.vsync")
               Visu.settings.setValue("visu.graphics.vsync", !value).save()
-              display_reset(Visu.settings.getValue("visu.graphics.aa"), Visu.settings.getValue("visu.graphics.vsync"))
+              display_reset(display_aa, Visu.settings.getValue("visu.graphics.vsync"))
               Beans.get(BeanVisuController).sfxService.play("menu-use-entry")
             },
             updateCustom: function() {
@@ -174,9 +174,13 @@ function factoryVisuMenuOpenGraphicsEvent(_config = null) {
 
               var scaleIntent = Struct.getIfType(this.context, "scaleIntent", Number, Visu.settings.getValue("visu.interface.scale"))
               Visu.settings.setValue("visu.interface.scale", scaleIntent).save()
-              Beans.get(BeanDisplayService).scale = scaleIntent
-              Beans.get(BeanDisplayService).state = "required"
-              Beans.get(BeanDisplayService).timer.reset().finish()
+              var displayService = Beans.get(BeanDisplayService)
+              var width = Math.getEvenCeil(displayService.getWidth() / scaleIntent)
+              var height = Math.getEvenCeil(displayService.getHeight() / scaleIntent)
+              displayService.scale = scaleIntent
+              displayService.state = "required"
+              displayService.timer.reset().finish()
+              displayService.fullscreenContext.set(width, height)
 
               Beans.get(BeanVisuController).visuRenderer.fadeTimer.reset().time = -0.33
             }),

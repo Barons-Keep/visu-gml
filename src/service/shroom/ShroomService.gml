@@ -434,7 +434,6 @@ function ShroomService(config = null): Service(config) constructor {
 
   ///@return {ShroomService}
   update = function() {
-    //this.optimalizationSortEntitiesByTxGroup = Visu.settings.getValue("visu.optimalization.sort-entities-by-txgroup")
     this.dispatcher.update()
     this.executor.update()
     //this.shrooms.forEach(this.updateShroom, Beans.get(BeanVisuController)).runGC(true)

@@ -24,7 +24,7 @@ function GridRenderer() constructor {
 
   ///@private
   ///@type {Surface}
-  backgroundSurface = new Surface({ name: "gridRendererBackgroundSurface", width: GuiWidth(), height: GuiHeight() })
+  backgroundSurface = new Surface({ name: "gridRendererBackgroundSurface", width: GuiWidth(), height: GuiHeight(), depth: false })
 
   ///@private
   ///@type {Surface}
@@ -36,7 +36,7 @@ function GridRenderer() constructor {
 
   ///@private
   ///@type {Surface}
-  gameSurface = new Surface({ name: "gridRendererGameSurface", width: GuiWidth(), height: GuiHeight() })
+  gameSurface = new Surface({ name: "gridRendererGameSurface", width: GuiWidth(), height: GuiHeight(), depth: false })
 
   ///@private
   ///@type {Surface}
@@ -45,6 +45,7 @@ function GridRenderer() constructor {
     name: "gridRendererShaderBufferSurface", 
     width: ceil(GuiWidth() * Visu.settings.getValue("visu.graphics.shader-quality", 1.0)), 
     height: ceil(GuiHeight() * Visu.settings.getValue("visu.graphics.shader-quality", 1.0)),
+    depth: false,
   })
   //*/
 
@@ -2641,6 +2642,8 @@ function GridRenderer() constructor {
       this.gridItemSurface
         .update(width, height)
         .renderOn(this.renderGridItemSurface, layout, true)
+    } else if (this.gridItemSurface.asset != null) {
+      this.gridItemSurface.free()
     }
 
     this.shaderBufferSurface
